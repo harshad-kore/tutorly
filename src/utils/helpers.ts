@@ -1,0 +1,43 @@
+import type { Board } from '../types';
+
+export const BOARDS: Board[] = ['CBSE', 'ICSE', 'State', 'IB', 'Other'];
+export const GRADES = Array.from({ length: 12 }, (_, i) => i + 1);
+export const COMMON_SUBJECTS = [
+  'Mathematics', 'Science', 'English', 'Hindi', 'Social Studies',
+  'Physics', 'Chemistry', 'Biology', 'Computer Science', 'Accounts',
+  'Economics', 'History', 'Geography',
+];
+
+export function pct(obtained: number, total: number): number {
+  return total === 0 ? 0 : Math.round((obtained / total) * 100);
+}
+
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function gradeFromPct(p: number): string {
+  if (p >= 90) return 'A+';
+  if (p >= 80) return 'A';
+  if (p >= 70) return 'B+';
+  if (p >= 60) return 'B';
+  if (p >= 50) return 'C';
+  if (p >= 40) return 'D';
+  return 'F';
+}
+
+export function statusColor(status: string): string {
+  switch (status) {
+    case 'present':     return 'bg-emerald-100 text-emerald-700';
+    case 'absent':      return 'bg-rose-100 text-rose-700';
+    case 'late':        return 'bg-amber-100 text-amber-700';
+    case 'concern':     return 'bg-rose-100 text-rose-700';
+    case 'feedback':    return 'bg-sky-100 text-sky-700';
+    case 'appreciation':return 'bg-emerald-100 text-emerald-700';
+    case 'open':        return 'bg-amber-100 text-amber-700';
+    case 'resolved':    return 'bg-emerald-100 text-emerald-700';
+    default:            return 'bg-stone-100 text-stone-700';
+  }
+}
