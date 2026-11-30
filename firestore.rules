@@ -14,37 +14,47 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
+    function isApproved() {
+      return hasProfile()
+        && userDoc().approvalStatus == 'approved'
+        && userDoc().emailVerified == true;
+    }
+
     function isAdmin() {
-      return hasProfile() && userDoc().role == 'admin';
+      return isApproved() && userDoc().role == 'admin';
     }
 
     function isStudent() {
-      return hasProfile() && userDoc().role == 'student';
+      return isApproved() && userDoc().role == 'student';
     }
 
     function isParent() {
-      return hasProfile() && userDoc().role == 'parent';
+      return isApproved() && userDoc().role == 'parent';
     }
 
     function isLinkedStudent(studentId) {
-      return hasProfile() && studentId in userDoc().linkedStudentIds;
+      return isApproved() && studentId in userDoc().linkedStudentIds;
     }
 
-    /* App bootstrap config */
-    match /config/app {
-      allow read: if true;
-      allow create: if isSignedIn() && !exists(/databases/$(database)/documents/config/app);
-      allow update, delete: if false;
+    /* Email OTP verification records (managed strictly by Cloud Functions / backend) */
+    match /email_otps/{otpId} {
+      allow read, write: if false;
     }
 
-    /* User profiles & roles */
+    /* User profiles & roles:
+       - Admin is provisioned once from the backend (Firebase Admin SDK).
+       - Students & Parents may self-register only as 'pending' with emailVerified == true and no linked students.
+       - Only Admin can approve, reject, or link users to students.
+    */
     match /users/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
       allow create: if isAdmin()
         || (isSignedIn()
             && request.auth.uid == uid
-            && request.resource.data.role == 'admin'
-            && !exists(/databases/$(database)/documents/config/app));
+            && request.resource.data.role in ['student', 'parent']
+            && request.resource.data.approvalStatus == 'pending'
+            && request.resource.data.emailVerified == true
+            && request.resource.data.linkedStudentIds.size() == 0);
       allow update, delete: if isAdmin();
     }
 
@@ -73,7 +83,7 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    /* Study materials: admins full access, students only their grade & board */
+    /* Study materials: admins full access, approved students only their grade & board */
     match /materials/{materialId} {
       allow read: if isAdmin()
         || (isStudent()

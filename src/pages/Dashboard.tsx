@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 
 export default function Dashboard() {
-  const { students, attendance, marksheets, feedback, materials } = useStore();
+  const { students, attendance, marksheets, feedback, materials, appUsers } = useStore();
   const { user, isAdmin, isStudent } = useAuth();
   const nav = useNavigate();
   const t = today();
@@ -22,6 +22,7 @@ export default function Dashboard() {
   const todayAtt = attendance.filter((a) => a.date === t);
   const presentToday = todayAtt.filter((a) => a.status === 'present').length;
   const openConcerns = feedback.filter((f) => f.status === 'open').length;
+  const pendingApprovals = appUsers.filter((u) => u.approvalStatus === 'pending').length;
   const avgScore =
     marksheets.length > 0
       ? Math.round(marksheets.reduce((s, m) => s + pct(m.obtainedMarks, m.totalMarks), 0) / marksheets.length)
@@ -48,6 +49,21 @@ export default function Dashboard() {
           <h2 className="text-2xl font-bold text-stone-900">Welcome back 👋</h2>
           <p className="mt-1 text-sm text-stone-600">Here's your overview for today</p>
         </div>
+        {pendingApprovals > 0 && (
+          <button
+            type="button"
+            onClick={() => nav('/manage-users')}
+            className="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left active:bg-amber-100"
+          >
+            <div>
+              <p className="text-sm font-bold text-amber-900">
+                {pendingApprovals} pending {pendingApprovals === 1 ? 'registration' : 'registrations'}
+              </p>
+              <p className="text-xs text-amber-800">Tap to review, approve, and link users</p>
+            </div>
+            <ArrowRight size={18} className="shrink-0 text-amber-800" />
+          </button>
+        )}
         <div className="grid grid-cols-2 gap-3">
           {stats.map(({ label, value, Icon, color, to }) => (
             <button

@@ -1,42 +1,80 @@
 import { useState, useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { signIn, registerAdmin, signInDemo } from '../api/auth';
-import { docExists } from '../api/firestore';
+import { signIn, registerPendingUser } from '../api/auth';
+import { sendEmailOtp, verifyEmailOtp } from '../api/otp';
 import { isFirebaseConfigured } from '../config/firebase';
 import { useAuth } from '../hooks/useAuth';
-import { GraduationCap, LogIn, UserPlus, Eye, EyeOff, Shield, User } from 'lucide-react';
+import { BOARDS, GRADES } from '../utils/helpers';
+import type { Board } from '../types';
+import {
+  GraduationCap,
+  LogIn,
+  UserPlus,
+  Eye,
+  EyeOff,
+  MailCheck,
+  ArrowLeft,
+  User,
+  RefreshCw,
+} from 'lucide-react';
 
 export default function Login() {
   const nav = useNavigate();
-  const { user, authLoading } = useAuth();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [adminExists, setAdminExists] = useState(true);
+  const { user, authLoading, isApproved } = useAuth();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  const [showPwd, setShowPwd] = useState(false);
+  const [tab, setTab] = useState<'login' | 'register'>('login');
+
+  /* login state */
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPwd, setShowLoginPwd] = useState(false);
+
+  /* registration state (Student & Parent only) */
+  const [regStep, setRegStep] = useState<'details' | 'otp'>('details');
+  const [regRole, setRegRole] = useState<'student' | 'parent'>('student');
+  const [regName, setRegName] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+  const [showRegPwd, setShowRegPwd] = useState(false);
+  const [regGrade, setRegGrade] = useState(5);
+  const [regBoard, setRegBoard] = useState<Board>('CBSE');
+  const [regChildName, setRegChildName] = useState('');
+
+  /* OTP state */
+  const [otpCode, setOtpCode] = useState('');
+  const [previewOtp, setPreviewOtp] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  /* check if an admin account already exists */
   useEffect(() => {
-    docExists('config', 'app').then((exists) => setAdminExists(exists)).catch(() => {});
-  }, []);
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
 
   if (!authLoading && user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={isApproved ? '/' : '/pending'} replace />;
   }
 
+  const switchTab = (next: 'login' | 'register') => {
+    setTab(next);
+    setError('');
+    setRegStep('details');
+    setOtpCode('');
+    setPreviewOtp(null);
+  };
+
   const handleLogin = async () => {
-    if (!email.trim() || !password) {
-      setError('Please enter your email and password');
+    if (!loginEmail.trim() || !loginPassword) {
+      setError('Please enter your email and password.');
       return;
     }
     setBusy(true);
     setError('');
     try {
-      await signIn(email.trim(), password);
+      await signIn(loginEmail.trim(), loginPassword);
       nav('/');
     } catch (e: any) {
       setError(friendlyError(e.code ?? e.message));
@@ -45,20 +83,27 @@ export default function Login() {
     }
   };
 
-  const handleRegister = async () => {
-    if (!name.trim() || !email.trim() || !password) {
-      setError('All fields are required');
+  const handleSendOtp = async () => {
+    if (!regName.trim() || !regEmail.trim() || !regPassword) {
+      setError('Please enter your full name, email ID, and password.');
       return;
     }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail.trim())) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (regPassword.length < 6) {
+      setError('Password must be at least 6 characters.');
       return;
     }
     setBusy(true);
     setError('');
     try {
-      await registerAdmin(email.trim(), password, name.trim());
-      nav('/');
+      const res = await sendEmailOtp(regEmail.trim(), regName.trim());
+      setPreviewOtp(res.previewCode ?? null);
+      setOtpCode('');
+      setCooldown(30);
+      setRegStep('otp');
     } catch (e: any) {
       setError(friendlyError(e.code ?? e.message));
     } finally {
@@ -66,13 +111,34 @@ export default function Login() {
     }
   };
 
-  const handleDemo = (role: 'admin' | 'student' | 'parent') => {
-    signInDemo(role);
-    nav('/');
+  const handleVerifyAndRegister = async () => {
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      setError('Enter the 6-digit OTP code sent to your email.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await verifyEmailOtp(regEmail.trim(), otpCode.trim());
+      await registerPendingUser({
+        email: regEmail.trim(),
+        password: regPassword,
+        displayName: regName.trim(),
+        role: regRole,
+        ...(regRole === 'student'
+          ? { requestedGrade: regGrade, requestedBoard: regBoard }
+          : { requestedChildName: regChildName.trim() }),
+      });
+      nav('/pending');
+    } catch (e: any) {
+      setError(friendlyError(e.code ?? e.message));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const inputCls =
-    'w-full min-h-[44px] rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-900 placeholder:text-stone-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100';
+    'min-h-[44px] w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-900 placeholder:text-stone-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100';
 
   return (
     <div
@@ -90,134 +156,271 @@ export default function Login() {
           </div>
           <h1 className="mt-4 text-2xl font-bold text-stone-900">Tutorly</h1>
           <p className="mt-1 text-sm text-stone-600">
-            {mode === 'login' ? 'Sign in to continue' : 'Create your admin account'}
+            {tab === 'login'
+              ? 'Sign in to your account'
+              : regStep === 'details'
+                ? 'Student & Parent registration'
+                : 'Verify your email address'}
           </p>
         </div>
 
-        {/* local preview notice when Firebase .env is not set */}
-        {!isFirebaseConfigured && (
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
-            <p className="font-semibold">Local Preview Mode</p>
-            <p className="mt-0.5 text-amber-800">
-              Add your Firebase keys to <code className="font-mono">.env</code> (see{' '}
-              <code className="font-mono">.env.example</code>) for live cloud sync.
-            </p>
-          </div>
-        )}
-
-        {/* form */}
-        <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-          {mode === 'register' && (
-            <input
-              className={inputCls}
-              placeholder="Your full name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          )}
-          <input
-            className={inputCls}
-            type="email"
-            placeholder="Email address"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <div className="relative">
-            <input
-              className={inputCls + ' pr-12'}
-              type={showPwd ? 'text' : 'password'}
-              placeholder="Password"
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && (mode === 'login' ? handleLogin() : handleRegister())}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPwd(!showPwd)}
-              aria-label={showPwd ? 'Hide password' : 'Show password'}
-              className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-stone-500 active:bg-stone-100"
-            >
-              {showPwd ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
-
-          {error && (
-            <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
-              {error}
-            </p>
-          )}
-
+        {/* mode switcher */}
+        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-stone-200 bg-stone-100 p-1.5">
           <button
             type="button"
-            onClick={mode === 'login' ? handleLogin : handleRegister}
-            disabled={busy}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3.5 text-sm font-semibold text-white disabled:opacity-50 active:bg-brand-700"
+            onClick={() => switchTab('login')}
+            className={`min-h-[44px] rounded-xl text-sm font-semibold transition-colors ${
+              tab === 'login' ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-600'
+            }`}
           >
-            {mode === 'login' ? <LogIn size={18} /> : <UserPlus size={18} />}
-            {busy ? 'Please wait…' : mode === 'login' ? 'Sign In' : 'Create Admin Account'}
+            Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => switchTab('register')}
+            className={`min-h-[44px] rounded-xl text-sm font-semibold transition-colors ${
+              tab === 'register' ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-600'
+            }`}
+          >
+            Register
           </button>
         </div>
 
-        {/* toggle mode */}
-        {!adminExists && mode === 'login' && (
-          <p className="text-center text-sm text-stone-600">
-            First time?{' '}
-            <button
-              type="button"
-              onClick={() => { setError(''); setMode('register'); }}
-              className="min-h-[44px] px-1 font-semibold text-brand-600"
-            >
-              Set up admin account
-            </button>
-          </p>
-        )}
-        {mode === 'register' && (
-          <p className="text-center text-sm text-stone-600">
-            Already set up?{' '}
-            <button
-              type="button"
-              onClick={() => { setError(''); setMode('login'); }}
-              className="min-h-[44px] px-1 font-semibold text-brand-600"
-            >
-              Sign in
-            </button>
-          </p>
-        )}
-
-        {/* local preview demo switcher (only shown when Firebase is not configured) */}
-        {!isFirebaseConfigured && (
-          <div className="space-y-2.5 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-wide text-stone-600">
-              Quick Demo Access (3 Roles)
-            </p>
-            <div className="grid grid-cols-3 gap-2">
+        {/* ── SIGN IN ── */}
+        {tab === 'login' && (
+          <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+            <input
+              className={inputCls}
+              type="email"
+              placeholder="Email address"
+              autoComplete="email"
+              value={loginEmail}
+              onChange={(e) => setLoginEmail(e.target.value)}
+            />
+            <div className="relative">
+              <input
+                className={inputCls + ' pr-12'}
+                type={showLoginPwd ? 'text' : 'password'}
+                placeholder="Password"
+                autoComplete="current-password"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
+              />
               <button
                 type="button"
-                onClick={() => handleDemo('admin')}
-                className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border border-brand-200 bg-brand-50 px-2 py-2 text-xs font-semibold text-brand-700 active:bg-brand-100"
+                onClick={() => setShowLoginPwd(!showLoginPwd)}
+                aria-label={showLoginPwd ? 'Hide password' : 'Show password'}
+                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-stone-500 active:bg-stone-100"
               >
-                <Shield size={16} />
-                Admin
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDemo('student')}
-                className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 py-2 text-xs font-semibold text-sky-700 active:bg-sky-100"
-              >
-                <GraduationCap size={16} />
-                Student
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDemo('parent')}
-                className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2 py-2 text-xs font-semibold text-amber-800 active:bg-amber-100"
-              >
-                <User size={16} />
-                Parent
+                {showLoginPwd ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
+
+            {error && (
+              <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={handleLogin}
+              disabled={busy}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3.5 text-sm font-semibold text-white disabled:opacity-50 active:bg-brand-700"
+            >
+              <LogIn size={18} />
+              {busy ? 'Signing in…' : 'Sign In'}
+            </button>
+          </div>
+        )}
+
+        {/* ── STUDENT / PARENT REGISTRATION (STEP 1: DETAILS) ── */}
+        {tab === 'register' && regStep === 'details' && (
+          <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
+                Register As
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRegRole('student')}
+                  className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors ${
+                    regRole === 'student'
+                      ? 'border-brand-600 bg-brand-50 text-brand-700'
+                      : 'border-stone-200 bg-stone-50 text-stone-700'
+                  }`}
+                >
+                  <GraduationCap size={17} /> Student
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRegRole('parent')}
+                  className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors ${
+                    regRole === 'parent'
+                      ? 'border-brand-600 bg-brand-50 text-brand-700'
+                      : 'border-stone-200 bg-stone-50 text-stone-700'
+                  }`}
+                >
+                  <User size={17} /> Parent
+                </button>
+              </div>
+            </div>
+
+            <input
+              className={inputCls}
+              placeholder="Full name *"
+              autoComplete="name"
+              value={regName}
+              onChange={(e) => setRegName(e.target.value)}
+            />
+            <input
+              className={inputCls}
+              type="email"
+              placeholder="Email ID *"
+              autoComplete="email"
+              value={regEmail}
+              onChange={(e) => setRegEmail(e.target.value)}
+            />
+            <div className="relative">
+              <input
+                className={inputCls + ' pr-12'}
+                type={showRegPwd ? 'text' : 'password'}
+                placeholder="Create password (min 6 chars) *"
+                autoComplete="new-password"
+                value={regPassword}
+                onChange={(e) => setRegPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={() => setShowRegPwd(!showRegPwd)}
+                aria-label={showRegPwd ? 'Hide password' : 'Show password'}
+                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-stone-500 active:bg-stone-100"
+              >
+                {showRegPwd ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+
+            {regRole === 'student' ? (
+              <div className="grid grid-cols-2 gap-3">
+                <select
+                  aria-label="Grade"
+                  className={inputCls}
+                  value={regGrade}
+                  onChange={(e) => setRegGrade(Number(e.target.value))}
+                >
+                  {GRADES.map((g) => (
+                    <option key={g} value={g}>Grade {g}</option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Board"
+                  className={inputCls}
+                  value={regBoard}
+                  onChange={(e) => setRegBoard(e.target.value as Board)}
+                >
+                  {BOARDS.map((b) => (
+                    <option key={b} value={b}>{b}</option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <input
+                className={inputCls}
+                placeholder="Child's full name (helps tutor link)"
+                value={regChildName}
+                onChange={(e) => setRegChildName(e.target.value)}
+              />
+            )}
+
+            {error && (
+              <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={handleSendOtp}
+              disabled={busy}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3.5 text-sm font-semibold text-white disabled:opacity-50 active:bg-brand-700"
+            >
+              <MailCheck size={18} />
+              {busy ? 'Sending OTP…' : 'Send Email OTP'}
+            </button>
+
+            <p className="text-center text-xs text-stone-600">
+              After OTP verification, the tutor/admin will review and approve your account.
+            </p>
+          </div>
+        )}
+
+        {/* ── STUDENT / PARENT REGISTRATION (STEP 2: OTP VERIFICATION) ── */}
+        {tab === 'register' && regStep === 'otp' && (
+          <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+            <button
+              type="button"
+              onClick={() => { setRegStep('details'); setError(''); }}
+              className="inline-flex min-h-[44px] items-center gap-1 pr-2 text-sm font-semibold text-brand-700"
+            >
+              <ArrowLeft size={17} /> Edit details
+            </button>
+
+            <div className="rounded-xl border border-brand-200 bg-brand-50 p-3.5 text-xs text-brand-900">
+              <p className="font-semibold">OTP sent to {regEmail.trim().toLowerCase()}</p>
+              <p className="mt-0.5 text-brand-800">Enter the 6-digit verification code below (valid for 10 minutes).</p>
+            </div>
+
+            {!isFirebaseConfigured && previewOtp && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+                <p className="font-semibold">Local Preview Email OTP</p>
+                <p className="mt-1">
+                  Code: <span className="rounded bg-white px-2 py-0.5 font-mono text-sm font-bold tracking-widest text-stone-900">{previewOtp}</span>
+                </p>
+              </div>
+            )}
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
+                6-Digit OTP *
+              </label>
+              <input
+                className={inputCls + ' text-center font-mono text-lg font-bold tracking-[0.4em]'}
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="000000"
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                onKeyDown={(e) => e.key === 'Enter' && handleVerifyAndRegister()}
+              />
+            </div>
+
+            {error && (
+              <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={handleVerifyAndRegister}
+              disabled={busy || otpCode.length !== 6}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3.5 text-sm font-semibold text-white disabled:opacity-45 active:bg-brand-700"
+            >
+              <UserPlus size={18} />
+              {busy ? 'Verifying…' : 'Verify OTP & Register'}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSendOtp}
+              disabled={busy || cooldown > 0}
+              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-stone-100 text-xs font-semibold text-stone-700 disabled:opacity-50 active:bg-stone-200"
+            >
+              <RefreshCw size={14} />
+              {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
+            </button>
           </div>
         )}
       </div>
@@ -232,7 +435,7 @@ function friendlyError(code: string): string {
     case 'auth/invalid-credential':
       return 'Invalid email or password';
     case 'auth/email-already-in-use':
-      return 'An account with this email already exists';
+      return 'An account with this email already exists. Please sign in.';
     case 'auth/weak-password':
       return 'Password must be at least 6 characters';
     case 'auth/too-many-requests':

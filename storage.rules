@@ -5,9 +5,12 @@ service firebase.storage {
     match /materials/{materialId}/{fileName} {
       allow read: if request.auth != null
         && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.approvalStatus == 'approved'
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.emailVerified == true
         && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in ['admin', 'student'];
       allow write, delete: if request.auth != null
         && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.approvalStatus == 'approved'
         && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
   }

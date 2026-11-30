@@ -1,9 +1,10 @@
 /**
  * Local storage persistence & auth adapter used ONLY when Firebase
  * environment variables (.env) are not configured yet.
+ *
+ * Provisions only the single backend Admin account (no demo accounts or demo data).
  */
-import type { AppUser, AttendanceRecord, ParentFeedback, Student, StudyMaterial, TestMarksheet } from '../types';
-import { today } from '../utils/helpers';
+import type { AppUser, Board } from '../types';
 
 const PREFIX = 'tutorly_local_';
 const SESSION_KEY = `${PREFIX}session_uid`;
@@ -35,6 +36,38 @@ function notifyAuth() {
   listeners.forEach((cb) => cb(uid));
 }
 
+/**
+ * Simulates one-time backend provisioning of the single Admin account.
+ * Runs silently on boot in local preview mode; does NOT create any demo students/parents.
+ */
+function ensureBackendAdminProvisioned() {
+  const users = readCol<AppUser>('users');
+  const hasAdmin = Object.values(users).some((u) => u.role === 'admin');
+  if (hasAdmin) return;
+
+  const uid = 'backend-admin-1';
+  const email = 'admin@tutorly.app';
+  const password = import.meta.env.VITE_LOCAL_ADMIN_PASSWORD || 'Admin@123';
+  const displayName = 'Tutor Admin';
+  const createdAt = new Date().toISOString();
+
+  const authMap = readCol<LocalAuthRecord>('auth_accounts');
+  authMap[uid] = { uid, email, password, displayName };
+  writeCol('auth_accounts', authMap);
+
+  users[uid] = {
+    uid,
+    email,
+    displayName,
+    role: 'admin',
+    linkedStudentIds: [],
+    emailVerified: true,
+    approvalStatus: 'approved',
+    createdAt,
+  };
+  writeCol('users', users);
+}
+
 export const localDb = {
   getDocument<T>(col: string, id: string): T | null {
     return readCol<T>(col)[id] ?? null;
@@ -42,6 +75,12 @@ export const localDb = {
   setDocument<T>(col: string, id: string, data: T): void {
     const map = readCol<T>(col);
     map[id] = data;
+    writeCol(col, map);
+  },
+  updateDocument<T extends object>(col: string, id: string, partial: Partial<T>): void {
+    const map = readCol<T>(col);
+    if (!map[id]) return;
+    map[id] = { ...map[id], ...partial };
     writeCol(col, map);
   },
   deleteDocument(col: string, id: string): void {
@@ -81,8 +120,19 @@ export const localDb = {
   },
 };
 
+export interface RegisterPayload {
+  email: string;
+  password: string;
+  displayName: string;
+  role: 'student' | 'parent';
+  requestedGrade?: number;
+  requestedBoard?: Board;
+  requestedChildName?: string;
+}
+
 export const localAuth = {
   onAuth(cb: (uid: string | null) => void): () => void {
+    ensureBackendAdminProvisioned();
     listeners.add(cb);
     queueMicrotask(() => cb(localStorage.getItem(SESSION_KEY)));
     return () => {
@@ -90,6 +140,7 @@ export const localAuth = {
     };
   },
   signIn(email: string, password: string): string {
+    ensureBackendAdminProvisioned();
     const accounts = localDb.getAllDocuments<LocalAuthRecord>('auth_accounts');
     const found = accounts.find(
       (a) => a.email.toLowerCase() === email.trim().toLowerCase() && a.password === password,
@@ -99,29 +150,37 @@ export const localAuth = {
     notifyAuth();
     return found.uid;
   },
-  registerAdmin(email: string, password: string, displayName: string): AppUser {
+  registerPendingUser(payload: RegisterPayload): AppUser {
+    ensureBackendAdminProvisioned();
     const accounts = localDb.getAllDocuments<LocalAuthRecord>('auth_accounts');
-    if (accounts.some((a) => a.email.toLowerCase() === email.trim().toLowerCase())) {
+    const normalized = payload.email.trim().toLowerCase();
+    if (accounts.some((a) => a.email.toLowerCase() === normalized)) {
       throw new Error('auth/email-already-in-use');
     }
-    if (password.length < 6) throw new Error('auth/weak-password');
+    if (payload.password.length < 6) throw new Error('auth/weak-password');
+
     const uid = crypto.randomUUID();
     localDb.setDocument<LocalAuthRecord>('auth_accounts', uid, {
       uid,
-      email: email.trim(),
-      password,
-      displayName,
+      email: normalized,
+      password: payload.password,
+      displayName: payload.displayName.trim(),
     });
+
     const appUser: AppUser = {
       uid,
-      email: email.trim(),
-      displayName,
-      role: 'admin',
+      email: normalized,
+      displayName: payload.displayName.trim(),
+      role: payload.role,
       linkedStudentIds: [],
+      emailVerified: true,
+      approvalStatus: 'pending',
+      ...(payload.requestedGrade !== undefined ? { requestedGrade: payload.requestedGrade } : {}),
+      ...(payload.requestedBoard !== undefined ? { requestedBoard: payload.requestedBoard } : {}),
+      ...(payload.requestedChildName ? { requestedChildName: payload.requestedChildName.trim() } : {}),
       createdAt: new Date().toISOString(),
     };
     localDb.setDocument('users', uid, appUser);
-    localDb.setDocument('config', 'app', { adminExists: true });
     localStorage.setItem(SESSION_KEY, uid);
     notifyAuth();
     return appUser;
@@ -134,23 +193,26 @@ export const localAuth = {
     linkedStudentIds: string[],
   ): AppUser {
     const accounts = localDb.getAllDocuments<LocalAuthRecord>('auth_accounts');
-    if (accounts.some((a) => a.email.toLowerCase() === email.trim().toLowerCase())) {
+    const normalized = email.trim().toLowerCase();
+    if (accounts.some((a) => a.email.toLowerCase() === normalized)) {
       throw new Error('Email already exists');
     }
     if (password.length < 6) throw new Error('Password must be at least 6 characters');
     const uid = crypto.randomUUID();
     localDb.setDocument<LocalAuthRecord>('auth_accounts', uid, {
       uid,
-      email: email.trim(),
+      email: normalized,
       password,
       displayName,
     });
     const appUser: AppUser = {
       uid,
-      email: email.trim(),
+      email: normalized,
       displayName,
       role,
       linkedStudentIds,
+      emailVerified: true,
+      approvalStatus: 'approved',
       createdAt: new Date().toISOString(),
     };
     localDb.setDocument('users', uid, appUser);
@@ -158,16 +220,6 @@ export const localAuth = {
   },
   signOut(): void {
     localStorage.removeItem(SESSION_KEY);
-    notifyAuth();
-  },
-  signInAsDemoRole(role: 'admin' | 'student' | 'parent'): void {
-    seedDemoData();
-    const uidMap = {
-      admin: 'demo-admin',
-      student: 'demo-student-aarav',
-      parent: 'demo-parent-sharma',
-    };
-    localStorage.setItem(SESSION_KEY, uidMap[role]);
     notifyAuth();
   },
 };
@@ -186,150 +238,3 @@ export const localFiles = {
     });
   },
 };
-
-function seedDemoData() {
-  if (localDb.docExists('config', 'demo_seeded')) return;
-  const now = new Date().toISOString();
-  const t = today();
-
-  const s1: Student = {
-    id: 'stu-aarav',
-    name: 'Aarav Sharma',
-    grade: 5,
-    board: 'CBSE',
-    subjects: ['Mathematics', 'Science', 'English'],
-    parentName: 'Priya Sharma',
-    parentPhone: '9876543210',
-    parentEmail: 'priya@tutorly.app',
-    address: 'Indiranagar, Bengaluru',
-    notes: 'Strong in mental math; needs geometry practice.',
-    createdAt: now,
-    updatedAt: now,
-  };
-  const s2: Student = {
-    id: 'stu-diya',
-    name: 'Diya Patel',
-    grade: 7,
-    board: 'ICSE',
-    subjects: ['Mathematics', 'Physics', 'Chemistry'],
-    parentName: 'Rohan Patel',
-    parentPhone: '9822011223',
-    parentEmail: 'rohan@tutorly.app',
-    address: 'Kothrud, Pune',
-    notes: 'Preparing for Olympiad.',
-    createdAt: now,
-    updatedAt: now,
-  };
-  localDb.setDocument('students', s1.id, s1);
-  localDb.setDocument('students', s2.id, s2);
-
-  const a1: AttendanceRecord = { id: 'att-1', studentId: s1.id, date: t, status: 'present', note: '' };
-  const a2: AttendanceRecord = { id: 'att-2', studentId: s2.id, date: t, status: 'late', note: '' };
-  localDb.setDocument('attendance', a1.id, a1);
-  localDb.setDocument('attendance', a2.id, a2);
-
-  const m1: TestMarksheet = {
-    id: 'ms-1',
-    studentId: s1.id,
-    testName: 'Fractions Unit Quiz',
-    subject: 'Mathematics',
-    date: t,
-    totalMarks: 50,
-    obtainedMarks: 44,
-    grade: 'A',
-    remarks: 'Great improvement on word problems.',
-    createdAt: now,
-  };
-  const m2: TestMarksheet = {
-    id: 'ms-2',
-    studentId: s1.id,
-    testName: 'Mid-Term Science Test',
-    subject: 'Science',
-    date: t,
-    totalMarks: 100,
-    obtainedMarks: 82,
-    grade: 'A',
-    remarks: 'Well-labeled diagrams.',
-    createdAt: now,
-  };
-  const m3: TestMarksheet = {
-    id: 'ms-3',
-    studentId: s2.id,
-    testName: 'Motion & Force Quiz',
-    subject: 'Physics',
-    date: t,
-    totalMarks: 50,
-    obtainedMarks: 46,
-    grade: 'A+',
-    remarks: 'Excellent numerical accuracy.',
-    createdAt: now,
-  };
-  localDb.setDocument('marksheets', m1.id, m1);
-  localDb.setDocument('marksheets', m2.id, m2);
-  localDb.setDocument('marksheets', m3.id, m3);
-
-  const f1: ParentFeedback = {
-    id: 'fb-1',
-    studentId: s1.id,
-    parentName: 'Priya Sharma',
-    type: 'concern',
-    message: 'Aarav finds division of mixed fractions tricky. Could you share extra practice sheets?',
-    response: 'Uploaded a Grade 5 CBSE Fractions worksheet to his study materials!',
-    status: 'open',
-    createdAt: now,
-  };
-  localDb.setDocument('feedback', f1.id, f1);
-
-  const mat1: StudyMaterial = {
-    id: 'mat-1',
-    title: 'Fractions & Decimals Practice Sheet',
-    description: '20 solved examples + 15 practice sums for CBSE Class 5',
-    board: 'CBSE',
-    grade: 5,
-    subject: 'Mathematics',
-    fileName: 'cbse-grade5-fractions.txt',
-    fileType: 'text/plain',
-    fileSize: 124,
-    fileUrl: 'data:text/plain;charset=utf-8,' + encodeURIComponent('Tutorly Study Material\nCBSE Grade 5 - Mathematics\nTopic: Fractions & Decimals Practice Problems\n1. Simplify 12/18\n2. Add 2 1/3 + 1 3/4'),
-    storagePath: '',
-    uploadedAt: now,
-  };
-  const mat2: StudyMaterial = {
-    id: 'mat-2',
-    title: 'Laws of Motion Summary Notes',
-    description: 'Formula sheet for ICSE Grade 7 Physics',
-    board: 'ICSE',
-    grade: 7,
-    subject: 'Physics',
-    fileName: 'icse-grade7-motion.txt',
-    fileType: 'text/plain',
-    fileSize: 108,
-    fileUrl: 'data:text/plain;charset=utf-8,' + encodeURIComponent('Tutorly Study Material\nICSE Grade 7 - Physics\nTopic: Motion & Force Formula Sheet\nv = u + at\ns = ut + 1/2 at^2'),
-    storagePath: '',
-    uploadedAt: now,
-  };
-  localDb.setDocument('materials', mat1.id, mat1);
-  localDb.setDocument('materials', mat2.id, mat2);
-
-  const demoAccounts: Array<{ auth: LocalAuthRecord; user: AppUser }> = [
-    {
-      auth: { uid: 'demo-admin', email: 'tutor@tutorly.app', password: 'password123', displayName: 'Harshad (Tutor)' },
-      user: { uid: 'demo-admin', email: 'tutor@tutorly.app', displayName: 'Harshad (Tutor)', role: 'admin', linkedStudentIds: [], createdAt: now },
-    },
-    {
-      auth: { uid: 'demo-student-aarav', email: 'aarav@tutorly.app', password: 'password123', displayName: 'Aarav Sharma' },
-      user: { uid: 'demo-student-aarav', email: 'aarav@tutorly.app', displayName: 'Aarav Sharma', role: 'student', linkedStudentIds: ['stu-aarav'], createdAt: now },
-    },
-    {
-      auth: { uid: 'demo-parent-sharma', email: 'priya@tutorly.app', password: 'password123', displayName: 'Priya Sharma' },
-      user: { uid: 'demo-parent-sharma', email: 'priya@tutorly.app', displayName: 'Priya Sharma', role: 'parent', linkedStudentIds: ['stu-aarav'], createdAt: now },
-    },
-  ];
-  demoAccounts.forEach(({ auth, user }) => {
-    localDb.setDocument('auth_accounts', auth.uid, auth);
-    localDb.setDocument('users', user.uid, user);
-  });
-
-  localDb.setDocument('config', 'app', { adminExists: true });
-  localDb.setDocument('config', 'demo_seeded', { seeded: true });
-}

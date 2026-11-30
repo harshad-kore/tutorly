@@ -5,6 +5,7 @@ export type AttendanceStatus = 'present' | 'absent' | 'late';
 export type FeedbackType = 'concern' | 'feedback' | 'appreciation';
 export type FeedbackStatus = 'open' | 'resolved';
 export type Role = 'admin' | 'student' | 'parent';
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
 
 /* ── Auth ── */
 export interface AppUser {
@@ -13,6 +14,11 @@ export interface AppUser {
   displayName: string;
   role: Role;
   linkedStudentIds: string[];   // student → [own id]; parent → [child ids]; admin → []
+  emailVerified: boolean;
+  approvalStatus: ApprovalStatus;
+  requestedGrade?: number;
+  requestedBoard?: Board;
+  requestedChildName?: string;
   createdAt: string;
 }
 

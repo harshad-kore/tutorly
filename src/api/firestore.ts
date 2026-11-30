@@ -7,6 +7,7 @@ import {
   getDocs,
   getDoc,
   setDoc,
+  updateDoc as fbUpdateDoc,
   deleteDoc as fbDeleteDoc,
   query,
   where,
@@ -33,6 +34,18 @@ export async function setDocument<T extends object>(
     return;
   }
   await setDoc(doc(db, col, id), data as Record<string, unknown>);
+}
+
+export async function updateDocument<T extends object>(
+  col: string,
+  id: string,
+  partial: Partial<T>,
+): Promise<void> {
+  if (!isFirebaseConfigured || !db) {
+    localDb.updateDocument<T>(col, id, partial);
+    return;
+  }
+  await fbUpdateDoc(doc(db, col, id), partial as Record<string, unknown>);
 }
 
 export async function deleteDocument(col: string, id: string): Promise<void> {

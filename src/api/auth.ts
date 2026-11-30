@@ -7,12 +7,14 @@ import {
 } from 'firebase/auth';
 import { auth, isFirebaseConfigured } from '../config/firebase';
 import { setDocument, getDocument } from './firestore';
-import { localAuth } from './local-backend';
+import { localAuth, type RegisterPayload } from './local-backend';
 import type { AppUser } from '../types';
 
 export interface AuthSessionUser {
   uid: string;
 }
+
+export type { RegisterPayload };
 
 /* ── listen ── */
 export function onAuth(cb: (user: AuthSessionUser | null) => void) {
@@ -31,33 +33,33 @@ export async function signIn(email: string, password: string) {
   await signInWithEmailAndPassword(auth, email, password);
 }
 
-/* ── demo quick login (only available when Firebase .env is unconfigured) ── */
-export function signInDemo(role: 'admin' | 'student' | 'parent') {
-  if (isFirebaseConfigured) throw new Error('Demo login disabled in production');
-  localAuth.signInAsDemoRole(role);
-}
-
-/* ── register first admin ── */
-export async function registerAdmin(email: string, password: string, displayName: string) {
+/* ── student & parent self-registration (OTP verified, pending admin approval) ── */
+export async function registerPendingUser(payload: RegisterPayload): Promise<AppUser> {
   if (!isFirebaseConfigured || !auth) {
-    return localAuth.registerAdmin(email, password, displayName);
+    return localAuth.registerPendingUser(payload);
   }
-  const cred = await createUserWithEmailAndPassword(auth, email, password);
-  await updateProfile(cred.user, { displayName });
+  const normalized = payload.email.trim().toLowerCase();
+  const cred = await createUserWithEmailAndPassword(auth, normalized, payload.password);
+  await updateProfile(cred.user, { displayName: payload.displayName.trim() });
+
   const appUser: AppUser = {
     uid: cred.user.uid,
-    email,
-    displayName,
-    role: 'admin',
+    email: normalized,
+    displayName: payload.displayName.trim(),
+    role: payload.role,
     linkedStudentIds: [],
+    emailVerified: true,
+    approvalStatus: 'pending',
+    ...(payload.requestedGrade !== undefined ? { requestedGrade: payload.requestedGrade } : {}),
+    ...(payload.requestedBoard !== undefined ? { requestedBoard: payload.requestedBoard } : {}),
+    ...(payload.requestedChildName ? { requestedChildName: payload.requestedChildName.trim() } : {}),
     createdAt: new Date().toISOString(),
   };
   await setDocument('users', cred.user.uid, appUser);
-  await setDocument('config', 'app', { adminExists: true });
   return appUser;
 }
 
-/* ── admin creates user via REST (keeps admin session) ── */
+/* ── admin creates already-approved user via REST (keeps admin session) ── */
 export async function createUserAccount(
   email: string,
   password: string,
@@ -69,12 +71,13 @@ export async function createUserAccount(
     return localAuth.createUserAccount(email, password, displayName, role, linkedStudentIds);
   }
   const apiKey = import.meta.env.VITE_FIREBASE_API_KEY;
+  const normalized = email.trim().toLowerCase();
   const res = await fetch(
     `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${apiKey}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, displayName, returnSecureToken: false }),
+      body: JSON.stringify({ email: normalized, password, displayName, returnSecureToken: false }),
     },
   );
   if (!res.ok) {
@@ -86,10 +89,12 @@ export async function createUserAccount(
 
   const appUser: AppUser = {
     uid,
-    email,
+    email: normalized,
     displayName,
     role,
     linkedStudentIds,
+    emailVerified: true,
+    approvalStatus: 'approved',
     createdAt: new Date().toISOString(),
   };
   await setDocument('users', uid, appUser);

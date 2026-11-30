@@ -11,11 +11,13 @@ import {
 import {
   getAllDocuments,
   setDocument,
+  updateDocument,
   deleteDocument,
   queryDocuments,
   queryDocuments2,
   getDocumentsByIds,
 } from '../api/firestore';
+import { fetchUserProfile } from '../api/auth';
 import { uploadFile, deleteFile } from '../api/file-storage';
 import { generateId, now } from '../utils/helpers';
 
@@ -27,6 +29,7 @@ interface AppState {
   setUser: (u: AppUser | null) => void;
   setAuthLoading: (v: boolean) => void;
   clearData: () => void;
+  refreshProfile: () => Promise<void>;
 
   /* data */
   students: Student[];
@@ -41,9 +44,14 @@ interface AppState {
   loadData: () => Promise<void>;
 
   /* student CRUD */
-  addStudent: (s: Omit<Student, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  addStudent: (s: Omit<Student, 'id' | 'createdAt' | 'updatedAt'>) => Student;
   updateStudent: (id: string, s: Partial<Student>) => void;
   deleteStudent: (id: string) => void;
+
+  /* user approval & linking (admin) */
+  approveUser: (uid: string, linkedStudentIds: string[]) => Promise<void>;
+  rejectUser: (uid: string) => Promise<void>;
+  updateUserLinks: (uid: string, linkedStudentIds: string[]) => Promise<void>;
 
   /* attendance */
   setAttendance: (studentId: string, date: string, status: AttendanceStatus, note?: string) => void;
@@ -81,6 +89,17 @@ export const useStore = create<AppState>((set, get) => ({
       appUsers: [],
       loading: false,
     }),
+  refreshProfile: async () => {
+    const current = get().user;
+    if (!current) return;
+    const latest = await fetchUserProfile(current.uid);
+    if (latest) {
+      set({ user: latest });
+      if (latest.approvalStatus === 'approved') {
+        await get().loadData();
+      }
+    }
+  },
 
   /* ── data defaults ── */
   students: [],
@@ -91,10 +110,10 @@ export const useStore = create<AppState>((set, get) => ({
   appUsers: [],
   loading: false,
 
-  /* ── load data strictly scoped to user role ── */
+  /* ── load data strictly scoped to approved user role ── */
   loadData: async () => {
     const user = get().user;
-    if (!user) return;
+    if (!user || user.approvalStatus !== 'approved') return;
     set({ loading: true });
 
     try {
@@ -180,6 +199,7 @@ export const useStore = create<AppState>((set, get) => ({
     const student: Student = { ...s, id: generateId(), createdAt: now(), updatedAt: now() };
     set({ students: [...get().students, student] });
     setDocument('students', student.id, student);
+    return student;
   },
   updateStudent: (id, data) => {
     const next = get().students.map((s) =>
@@ -203,6 +223,38 @@ export const useStore = create<AppState>((set, get) => ({
     relAtt.forEach((a) => deleteDocument('attendance', a.id));
     relMs.forEach((m) => deleteDocument('marksheets', m.id));
     relFb.forEach((f) => deleteDocument('feedback', f.id));
+  },
+
+  /* ── user approvals & linking ── */
+  approveUser: async (uid, linkedStudentIds) => {
+    await updateDocument<AppUser>('users', uid, {
+      approvalStatus: 'approved',
+      linkedStudentIds,
+    });
+    set({
+      appUsers: get().appUsers.map((u) =>
+        u.uid === uid ? { ...u, approvalStatus: 'approved', linkedStudentIds } : u,
+      ),
+    });
+  },
+  rejectUser: async (uid) => {
+    await updateDocument<AppUser>('users', uid, {
+      approvalStatus: 'rejected',
+      linkedStudentIds: [],
+    });
+    set({
+      appUsers: get().appUsers.map((u) =>
+        u.uid === uid ? { ...u, approvalStatus: 'rejected', linkedStudentIds: [] } : u,
+      ),
+    });
+  },
+  updateUserLinks: async (uid, linkedStudentIds) => {
+    await updateDocument<AppUser>('users', uid, { linkedStudentIds });
+    set({
+      appUsers: get().appUsers.map((u) =>
+        u.uid === uid ? { ...u, linkedStudentIds } : u,
+      ),
+    });
   },
 
   /* ── attendance ── */

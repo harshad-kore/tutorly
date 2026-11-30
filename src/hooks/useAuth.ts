@@ -4,12 +4,15 @@ import type { Role } from '../types';
 export function useAuth() {
   const user = useStore((s) => s.user);
   const authLoading = useStore((s) => s.authLoading);
+  const isApproved = user?.approvalStatus === 'approved' && user?.emailVerified === true;
+
   return {
     user,
     authLoading,
-    isAdmin:   user?.role === 'admin',
-    isStudent: user?.role === 'student',
-    isParent:  user?.role === 'parent',
-    hasRole:   (...roles: Role[]) => !!user && roles.includes(user.role),
+    isApproved,
+    isAdmin:   isApproved && user?.role === 'admin',
+    isStudent: isApproved && user?.role === 'student',
+    isParent:  isApproved && user?.role === 'parent',
+    hasRole:   (...roles: Role[]) => isApproved && !!user && roles.includes(user.role),
   };
 }

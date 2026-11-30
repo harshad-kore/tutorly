@@ -1,17 +1,20 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { useStore } from '../store/useStore';
 import { signOutUser } from '../api/auth';
 import { MessageSquare, BookOpen, ChevronRight, UsersRound, LogOut } from 'lucide-react';
 
 export default function MoreMenu() {
   const nav = useNavigate();
   const { isAdmin } = useAuth();
+  const appUsers = useStore((s) => s.appUsers);
+  const pendingCount = appUsers.filter((u) => u.approvalStatus === 'pending').length;
 
   const items = isAdmin
     ? [
-        { label: 'Parent Portal',   desc: 'Concerns & feedback from parents', Icon: MessageSquare, to: '/parents' },
-        { label: 'Study Materials', desc: 'Upload notes by grade & board',    Icon: BookOpen,      to: '/materials' },
-        { label: 'Manage Users',    desc: 'Create student & parent accounts', Icon: UsersRound,    to: '/manage-users' },
+        { label: 'Parent Portal',   desc: 'Concerns & feedback from parents', Icon: MessageSquare, to: '/parents', badge: 0 },
+        { label: 'Study Materials', desc: 'Upload notes by grade & board',    Icon: BookOpen,      to: '/materials', badge: 0 },
+        { label: 'Manage Users',    desc: 'Approve registrations & link parents', Icon: UsersRound, to: '/manage-users', badge: pendingCount },
       ]
     : [];
 
@@ -22,7 +25,7 @@ export default function MoreMenu() {
 
   return (
     <div className="space-y-2.5">
-      {items.map(({ label, desc, Icon, to }) => (
+      {items.map(({ label, desc, Icon, to, badge }) => (
         <button
           key={label}
           type="button"
@@ -36,6 +39,11 @@ export default function MoreMenu() {
             <p className="text-sm font-semibold text-stone-900">{label}</p>
             <p className="text-xs text-stone-600">{desc}</p>
           </div>
+          {badge > 0 && (
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+              {badge} pending
+            </span>
+          )}
           <ChevronRight size={16} className="text-stone-400" />
         </button>
       ))}

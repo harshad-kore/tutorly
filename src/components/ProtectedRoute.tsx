@@ -8,7 +8,7 @@ interface Props {
 }
 
 export default function ProtectedRoute({ children, roles }: Props) {
-  const { user, authLoading } = useAuth();
+  const { user, authLoading, isApproved } = useAuth();
 
   if (authLoading) {
     return (
@@ -18,6 +18,7 @@ export default function ProtectedRoute({ children, roles }: Props) {
     );
   }
   if (!user) return <Navigate to="/login" replace />;
+  if (!isApproved) return <Navigate to="/pending" replace />;
   if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />;
 
   return <>{children}</>;

@@ -5,6 +5,7 @@ import { onAuth, fetchUserProfile, signOutUser } from './api/auth';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
+import PendingApproval from './pages/PendingApproval';
 import Dashboard from './pages/Dashboard';
 import Students from './pages/Students';
 import StudentForm from './pages/StudentForm';
@@ -26,7 +27,9 @@ function AuthGate({ children }: { children: React.ReactNode }) {
         if (profile) {
           setUser(profile);
           setAuthLoading(false);
-          useStore.getState().loadData();
+          if (profile.approvalStatus === 'approved') {
+            useStore.getState().loadData();
+          }
         } else {
           await signOutUser();
           clearData();
@@ -50,10 +53,11 @@ export default function App() {
     <BrowserRouter>
       <AuthGate>
         <Routes>
-          {/* public */}
+          {/* public / pending */}
           <Route path="/login" element={<Login />} />
+          <Route path="/pending" element={<PendingApproval />} />
 
-          {/* protected */}
+          {/* protected (requires approved user) */}
           <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
             <Route index element={<Dashboard />} />
 
