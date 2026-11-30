@@ -8,6 +8,22 @@ export const COMMON_SUBJECTS = [
   'Economics', 'History', 'Geography',
 ];
 
+export function generateId(): string {
+  return crypto.randomUUID();
+}
+
+export function now(): string {
+  return new Date().toISOString();
+}
+
+export function today(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export function pct(obtained: number, total: number): number {
   return total === 0 ? 0 : Math.round((obtained / total) * 100);
 }
@@ -30,14 +46,14 @@ export function gradeFromPct(p: number): string {
 
 export function statusColor(status: string): string {
   switch (status) {
-    case 'present':     return 'bg-emerald-100 text-emerald-700';
-    case 'absent':      return 'bg-rose-100 text-rose-700';
-    case 'late':        return 'bg-amber-100 text-amber-700';
-    case 'concern':     return 'bg-rose-100 text-rose-700';
-    case 'feedback':    return 'bg-sky-100 text-sky-700';
-    case 'appreciation':return 'bg-emerald-100 text-emerald-700';
-    case 'open':        return 'bg-amber-100 text-amber-700';
-    case 'resolved':    return 'bg-emerald-100 text-emerald-700';
+    case 'present':     return 'bg-emerald-100 text-emerald-800';
+    case 'absent':      return 'bg-rose-100 text-rose-800';
+    case 'late':        return 'bg-amber-100 text-amber-800';
+    case 'concern':     return 'bg-rose-100 text-rose-800';
+    case 'feedback':    return 'bg-sky-100 text-sky-800';
+    case 'appreciation':return 'bg-emerald-100 text-emerald-800';
+    case 'open':        return 'bg-amber-100 text-amber-800';
+    case 'resolved':    return 'bg-emerald-100 text-emerald-800';
     default:            return 'bg-stone-100 text-stone-700';
   }
 }

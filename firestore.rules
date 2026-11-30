@@ -1,0 +1,86 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasProfile() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return hasProfile() && userDoc().role == 'admin';
+    }
+
+    function isStudent() {
+      return hasProfile() && userDoc().role == 'student';
+    }
+
+    function isParent() {
+      return hasProfile() && userDoc().role == 'parent';
+    }
+
+    function isLinkedStudent(studentId) {
+      return hasProfile() && studentId in userDoc().linkedStudentIds;
+    }
+
+    /* App bootstrap config */
+    match /config/app {
+      allow read: if true;
+      allow create: if isSignedIn() && !exists(/databases/$(database)/documents/config/app);
+      allow update, delete: if false;
+    }
+
+    /* User profiles & roles */
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if isAdmin()
+        || (isSignedIn()
+            && request.auth.uid == uid
+            && request.resource.data.role == 'admin'
+            && !exists(/databases/$(database)/documents/config/app));
+      allow update, delete: if isAdmin();
+    }
+
+    /* Students */
+    match /students/{studentId} {
+      allow read: if isAdmin() || isLinkedStudent(studentId);
+      allow write: if isAdmin();
+    }
+
+    /* Attendance */
+    match /attendance/{recordId} {
+      allow read: if isAdmin() || (isParent() && isLinkedStudent(resource.data.studentId));
+      allow write: if isAdmin();
+    }
+
+    /* Test marksheets */
+    match /marksheets/{marksheetId} {
+      allow read: if isAdmin() || isLinkedStudent(resource.data.studentId);
+      allow write: if isAdmin();
+    }
+
+    /* Parent feedback */
+    match /feedback/{feedbackId} {
+      allow read: if isAdmin() || (isParent() && isLinkedStudent(resource.data.studentId));
+      allow create: if isAdmin() || (isParent() && isLinkedStudent(request.resource.data.studentId));
+      allow update, delete: if isAdmin();
+    }
+
+    /* Study materials: admins full access, students only their grade & board */
+    match /materials/{materialId} {
+      allow read: if isAdmin()
+        || (isStudent()
+            && userDoc().linkedStudentIds.size() > 0
+            && get(/databases/$(database)/documents/students/$(userDoc().linkedStudentIds[0])).data.grade == resource.data.grade
+            && get(/databases/$(database)/documents/students/$(userDoc().linkedStudentIds[0])).data.board == resource.data.board);
+      allow write: if isAdmin();
+    }
+  }
+}

@@ -4,7 +4,19 @@ export type Board = 'CBSE' | 'ICSE' | 'State' | 'IB' | 'Other';
 export type AttendanceStatus = 'present' | 'absent' | 'late';
 export type FeedbackType = 'concern' | 'feedback' | 'appreciation';
 export type FeedbackStatus = 'open' | 'resolved';
+export type Role = 'admin' | 'student' | 'parent';
 
+/* ── Auth ── */
+export interface AppUser {
+  uid: string;
+  email: string;
+  displayName: string;
+  role: Role;
+  linkedStudentIds: string[];   // student → [own id]; parent → [child ids]; admin → []
+  createdAt: string;
+}
+
+/* ── Domain ── */
 export interface Student {
   id: string;
   name: string;
@@ -62,6 +74,7 @@ export interface StudyMaterial {
   fileName: string;
   fileType: string;
   fileSize: number;
-  fileData: string;      // base64 data-URL (≤ 2 MB)
+  fileUrl: string;       // Firebase Storage download URL
+  storagePath: string;   // path in Storage for deletion
   uploadedAt: string;
 }

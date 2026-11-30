@@ -1,7 +1,10 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useStore } from './store/useStore';
+import { onAuth, fetchUserProfile, signOutUser } from './api/auth';
 import Layout from './components/Layout';
+import ProtectedRoute from './components/ProtectedRoute';
+import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Students from './pages/Students';
 import StudentForm from './pages/StudentForm';
@@ -11,27 +14,72 @@ import MarksheetForm from './pages/MarksheetForm';
 import ParentPortal from './pages/ParentPortal';
 import StudyMaterials from './pages/StudyMaterials';
 import MoreMenu from './pages/MoreMenu';
+import ManageUsers from './pages/ManageUsers';
+
+function AuthGate({ children }: { children: React.ReactNode }) {
+  const { setUser, setAuthLoading, clearData } = useStore();
+
+  useEffect(() => {
+    const unsub = onAuth(async (sessionUser) => {
+      if (sessionUser) {
+        const profile = await fetchUserProfile(sessionUser.uid);
+        if (profile) {
+          setUser(profile);
+          setAuthLoading(false);
+          useStore.getState().loadData();
+        } else {
+          await signOutUser();
+          clearData();
+          setUser(null);
+          setAuthLoading(false);
+        }
+      } else {
+        clearData();
+        setUser(null);
+        setAuthLoading(false);
+      }
+    });
+    return unsub;
+  }, [setUser, setAuthLoading, clearData]);
+
+  return <>{children}</>;
+}
 
 export default function App() {
-  const loadAll = useStore((s) => s.loadAll);
-  useEffect(() => { loadAll(); }, [loadAll]);
-
   return (
     <BrowserRouter>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route index element={<Dashboard />} />
-          <Route path="students" element={<Students />} />
-          <Route path="students/new" element={<StudentForm />} />
-          <Route path="students/:id" element={<StudentForm />} />
-          <Route path="attendance" element={<Attendance />} />
-          <Route path="tests" element={<Marksheets />} />
-          <Route path="tests/new" element={<MarksheetForm />} />
-          <Route path="parents" element={<ParentPortal />} />
-          <Route path="materials" element={<StudyMaterials />} />
-          <Route path="more" element={<MoreMenu />} />
-        </Route>
-      </Routes>
+      <AuthGate>
+        <Routes>
+          {/* public */}
+          <Route path="/login" element={<Login />} />
+
+          {/* protected */}
+          <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+            <Route index element={<Dashboard />} />
+
+            {/* admin-only */}
+            <Route path="students" element={<ProtectedRoute roles={['admin']}><Students /></ProtectedRoute>} />
+            <Route path="students/new" element={<ProtectedRoute roles={['admin']}><StudentForm /></ProtectedRoute>} />
+            <Route path="students/:id" element={<ProtectedRoute roles={['admin']}><StudentForm /></ProtectedRoute>} />
+            <Route path="attendance" element={<ProtectedRoute roles={['admin']}><Attendance /></ProtectedRoute>} />
+            <Route path="tests/new" element={<ProtectedRoute roles={['admin']}><MarksheetForm /></ProtectedRoute>} />
+            <Route path="manage-users" element={<ProtectedRoute roles={['admin']}><ManageUsers /></ProtectedRoute>} />
+            <Route path="more" element={<ProtectedRoute roles={['admin']}><MoreMenu /></ProtectedRoute>} />
+
+            {/* admin + student + parent */}
+            <Route path="tests" element={<Marksheets />} />
+
+            {/* admin + parent */}
+            <Route path="parents" element={<ProtectedRoute roles={['admin', 'parent']}><ParentPortal /></ProtectedRoute>} />
+
+            {/* admin + student */}
+            <Route path="materials" element={<ProtectedRoute roles={['admin', 'student']}><StudyMaterials /></ProtectedRoute>} />
+          </Route>
+
+          {/* fallback */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthGate>
     </BrowserRouter>
   );
 }

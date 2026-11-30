@@ -25,6 +25,7 @@ export default function StudentForm() {
 
   const [form, setForm] = useState(empty);
   const [subjectInput, setSubjectInput] = useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (isEdit) {
@@ -65,31 +66,36 @@ export default function StudentForm() {
   };
 
   const handleSave = () => {
-    if (!form.name.trim() || !form.parentName.trim() || !form.parentPhone.trim()) return;
+    if (!form.name.trim() || !form.parentName.trim() || !form.parentPhone.trim()) {
+      setError('Please enter student name, parent name, and parent phone number.');
+      return;
+    }
+    setError('');
     if (isEdit) {
-      updateStudent(id, form);
+      updateStudent(id, { ...form, name: form.name.trim(), parentName: form.parentName.trim(), parentPhone: form.parentPhone.trim() });
     } else {
-      addStudent(form);
+      addStudent({ ...form, name: form.name.trim(), parentName: form.parentName.trim(), parentPhone: form.parentPhone.trim() });
     }
     nav('/students');
   };
 
   const inputCls =
-    'w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm placeholder:text-stone-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100';
+    'min-h-[44px] w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-900 placeholder:text-stone-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100';
 
   return (
     <div className="space-y-5">
       {/* back */}
       <button
+        type="button"
         onClick={() => nav('/students')}
-        className="flex items-center gap-1 text-sm font-medium text-brand-600 active:text-brand-700"
+        className="inline-flex min-h-[44px] items-center gap-1 pr-3 text-sm font-semibold text-brand-700 active:text-brand-800"
       >
         <ChevronLeft size={18} /> Back
       </button>
 
       {/* name */}
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-500">
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
           Student Name *
         </label>
         <input
@@ -103,7 +109,7 @@ export default function StudentForm() {
       {/* grade & board */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-500">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
             Grade *
           </label>
           <select
@@ -117,7 +123,7 @@ export default function StudentForm() {
           </select>
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-500">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
             Board *
           </label>
           <select
@@ -134,7 +140,7 @@ export default function StudentForm() {
 
       {/* subjects */}
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-500">
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
           Subjects
         </label>
         <div className="flex flex-wrap gap-2">
@@ -143,28 +149,28 @@ export default function StudentForm() {
               key={sub}
               type="button"
               onClick={() => toggleSubject(sub)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
                 form.subjects.includes(sub)
                   ? 'bg-brand-600 text-white'
-                  : 'bg-stone-100 text-stone-600 active:bg-stone-200'
+                  : 'bg-stone-100 text-stone-700 active:bg-stone-200'
               }`}
             >
               {sub}
             </button>
           ))}
         </div>
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2.5 flex gap-2">
           <input
             className={inputCls + ' flex-1'}
             placeholder="Add custom subject…"
             value={subjectInput}
             onChange={(e) => setSubjectInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && addCustomSubject()}
+            onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCustomSubject())}
           />
           <button
             type="button"
             onClick={addCustomSubject}
-            className="shrink-0 rounded-xl bg-stone-200 px-4 py-3 text-sm font-semibold text-stone-700 active:bg-stone-300"
+            className="min-h-[44px] shrink-0 rounded-xl bg-stone-200 px-4 py-3 text-sm font-semibold text-stone-800 active:bg-stone-300"
           >
             Add
           </button>
@@ -172,8 +178,8 @@ export default function StudentForm() {
       </div>
 
       {/* parent info */}
-      <div className="space-y-3 rounded-2xl border border-stone-200 bg-stone-50 p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+      <div className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-stone-600">
           Parent / Guardian
         </p>
         <input
@@ -200,7 +206,7 @@ export default function StudentForm() {
 
       {/* address */}
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-500">
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
           Address
         </label>
         <textarea
@@ -214,7 +220,7 @@ export default function StudentForm() {
 
       {/* notes */}
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-500">
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
           Notes
         </label>
         <textarea
@@ -226,11 +232,17 @@ export default function StudentForm() {
         />
       </div>
 
+      {error && (
+        <p className="rounded-xl bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+          {error}
+        </p>
+      )}
+
       {/* save */}
       <button
+        type="button"
         onClick={handleSave}
-        disabled={!form.name.trim() || !form.parentName.trim() || !form.parentPhone.trim()}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3.5 text-sm font-semibold text-white shadow-sm disabled:opacity-40 active:bg-brand-700"
+        className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3.5 text-sm font-semibold text-white shadow-sm active:bg-brand-700"
       >
         <Save size={18} />
         {isEdit ? 'Update Student' : 'Save Student'}
