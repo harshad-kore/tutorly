@@ -16,9 +16,9 @@ export interface AuthSessionUser {
 
 export type { RegisterPayload };
 
-let pendingRegistrationUid: string | null = null;
-export function isRegistrationInFlight(uid: string): boolean {
-  return pendingRegistrationUid === uid;
+let registrationInFlight: Promise<void> | null = null;
+export function waitForPendingRegistration(): Promise<void> | null {
+  return registrationInFlight;
 }
 
 /* ── listen ── */
@@ -72,28 +72,39 @@ export async function registerPendingUser(payload: RegisterPayload): Promise<App
     return localAuth.registerPendingUser(payload);
   }
   const normalized = payload.email.trim().toLowerCase();
-  const cred = await createUserWithEmailAndPassword(auth, normalized, payload.password);
-  pendingRegistrationUid = cred.user.uid;
-  try {
-    await updateProfile(cred.user, { displayName: payload.displayName.trim() });
+  let resolveReg!: () => void;
+  registrationInFlight = new Promise<void>((res) => {
+    resolveReg = res;
+  });
 
-    const appUser: AppUser = {
-      uid: cred.user.uid,
-      email: normalized,
-      displayName: payload.displayName.trim(),
-      role: payload.role,
-      linkedStudentIds: [],
-      emailVerified: true,
-      approvalStatus: 'pending',
-      ...(payload.requestedGrade !== undefined ? { requestedGrade: payload.requestedGrade } : {}),
-      ...(payload.requestedBoard !== undefined ? { requestedBoard: payload.requestedBoard } : {}),
-      ...(payload.requestedChildName ? { requestedChildName: payload.requestedChildName.trim() } : {}),
-      createdAt: new Date().toISOString(),
-    };
-    await setDocument('users', cred.user.uid, appUser);
-    return appUser;
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, normalized, payload.password);
+    try {
+      await updateProfile(cred.user, { displayName: payload.displayName.trim() });
+
+      const appUser: AppUser = {
+        uid: cred.user.uid,
+        email: normalized,
+        displayName: payload.displayName.trim(),
+        role: payload.role,
+        linkedStudentIds: [],
+        emailVerified: true,
+        approvalStatus: 'pending',
+        ...(payload.requestedGrade !== undefined ? { requestedGrade: payload.requestedGrade } : {}),
+        ...(payload.requestedBoard !== undefined ? { requestedBoard: payload.requestedBoard } : {}),
+        ...(payload.requestedChildName ? { requestedChildName: payload.requestedChildName.trim() } : {}),
+        createdAt: new Date().toISOString(),
+      };
+      await setDocument('users', cred.user.uid, appUser);
+      return appUser;
+    } catch (err) {
+      // Roll back the Auth user if Firestore profile creation fails so the email isn't orphaned.
+      await cred.user.delete().catch(() => {});
+      throw err;
+    }
   } finally {
-    pendingRegistrationUid = null;
+    registrationInFlight = null;
+    resolveReg();
   }
 }
 
