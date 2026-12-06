@@ -1,7 +1,7 @@
 import { useStore } from '../store/useStore';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
-import { pct, today, statusColor, gradeFromPct } from '../utils/helpers';
+import { pct, today, gradeFromPct, computeAttendanceSummary } from '../utils/helpers';
 import {
   Users,
   CalendarCheck,
@@ -208,10 +208,8 @@ export default function Dashboard() {
     );
   }
 
-  const presentCount = attendance.filter((a) => a.status === 'present').length;
-  const attRate = attendance.length > 0 ? Math.round((presentCount / attendance.length) * 100) : 0;
+  const attSummary = computeAttendanceSummary(attendance);
   const recentChildTests = [...marksheets].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3);
-  const recentAtt = [...attendance].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
 
   return (
     <div className="space-y-6">
@@ -242,26 +240,39 @@ export default function Dashboard() {
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+        <button
+          type="button"
+          onClick={() => nav('/tests')}
+          className="flex min-h-[116px] flex-col items-start gap-2 rounded-2xl border border-stone-200 bg-white p-4 text-left shadow-sm transition-transform active:scale-[0.98]"
+        >
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700"><TrendingUp size={20} /></span>
-          <p className="mt-2 text-2xl font-bold text-stone-900">{avgScore}%</p>
-          <p className="text-xs font-semibold text-stone-600">Avg Score ({marksheets.length} tests)</p>
-        </div>
-        <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+          <span className="text-2xl font-bold text-stone-900">{avgScore}%</span>
+          <span className="text-xs font-semibold text-stone-600">Avg Score ({marksheets.length} tests)</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => nav('/attendance')}
+          className="flex min-h-[116px] flex-col items-start gap-2 rounded-2xl border border-stone-200 bg-white p-4 text-left shadow-sm transition-transform active:scale-[0.98]"
+        >
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700"><CalendarCheck size={20} /></span>
-          <p className="mt-2 text-2xl font-bold text-stone-900">
-            {attendance.length > 0 ? `${attRate}%` : '—'}
-          </p>
-          <p className="text-xs font-semibold text-stone-600">
-            Attendance ({attendance.length} {attendance.length === 1 ? 'day' : 'days'})
-          </p>
-        </div>
+          <span className="text-2xl font-bold text-stone-900">
+            {attSummary.total > 0 ? `${attSummary.rate}%` : '—'}
+          </span>
+          <span className="text-xs font-semibold text-stone-600">
+            Attendance ({attSummary.total} {attSummary.total === 1 ? 'day' : 'days'})
+          </span>
+        </button>
       </div>
 
       <div className="space-y-2">
         <button type="button" onClick={() => nav('/tests')} className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm active:bg-stone-50">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><ClipboardList size={20} /></span>
           <span className="flex-1 text-left text-sm font-semibold text-stone-900">View Child's Grades</span>
+          <ArrowRight size={16} className="text-stone-400" />
+        </button>
+        <button type="button" onClick={() => nav('/attendance')} className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm active:bg-stone-50">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><CalendarCheck size={20} /></span>
+          <span className="flex-1 text-left text-sm font-semibold text-stone-900">Attendance Dashboard</span>
           <ArrowRight size={16} className="text-stone-400" />
         </button>
         <button type="button" onClick={() => nav('/parents')} className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm active:bg-stone-50">
@@ -291,30 +302,6 @@ export default function Dashboard() {
                   </div>
                   <span className={`rounded-lg px-2.5 py-1 text-xs font-bold ${p >= 70 ? 'bg-emerald-100 text-emerald-800' : p >= 40 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}`}>
                     {g} ({p}%)
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {recentAtt.length > 0 && (
-        <section>
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-500">Recent Attendance</h3>
-          <div className="space-y-2">
-            {recentAtt.map((a) => {
-              const child = students.find((s) => s.id === a.studentId);
-              return (
-                <div key={a.id} className="flex items-center justify-between rounded-2xl border border-stone-200 bg-white p-3.5 shadow-sm">
-                  <div>
-                    <p className="text-sm font-semibold text-stone-900">
-                      {students.length > 1 && child ? `${child.name} · ` : ''}{a.date}
-                    </p>
-                    {a.note && <p className="text-xs text-stone-600">{a.note}</p>}
-                  </div>
-                  <span className={`rounded-lg px-2.5 py-1 text-xs font-semibold capitalize ${statusColor(a.status)}`}>
-                    {a.status}
                   </span>
                 </div>
               );

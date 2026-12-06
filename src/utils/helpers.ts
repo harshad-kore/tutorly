@@ -1,4 +1,4 @@
-import type { Board } from '../types';
+import type { AttendanceRecord, Board } from '../types';
 
 export const BOARDS: Board[] = ['CBSE', 'ICSE', 'State', 'IB', 'Other'];
 export const GRADES = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -30,12 +30,24 @@ export function now(): string {
   return new Date().toISOString();
 }
 
-export function today(): string {
-  const d = new Date();
+export function localDateString(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
+}
+
+export function today(): string {
+  return localDateString(new Date());
+}
+
+export function computeAttendanceSummary(records: Pick<AttendanceRecord, 'status'>[]) {
+  const total = records.length;
+  const present = records.filter((r) => r.status === 'present').length;
+  const late = records.filter((r) => r.status === 'late').length;
+  const absent = records.filter((r) => r.status === 'absent').length;
+  const rate = total > 0 ? Math.round((present / total) * 100) : 0;
+  return { total, present, late, absent, rate };
 }
 
 export function pct(obtained: number, total: number): number {

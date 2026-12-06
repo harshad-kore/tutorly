@@ -44,9 +44,10 @@ export default function Layout() {
         ]
       : isParent
         ? [
-            { to: '/',        label: 'Home',     Icon: LayoutDashboard },
-            { to: '/tests',   label: 'Grades',   Icon: ClipboardList },
-            { to: '/parents', label: 'Feedback', Icon: MessageSquare },
+            { to: '/',           label: 'Home',       Icon: LayoutDashboard },
+            { to: '/tests',      label: 'Grades',     Icon: ClipboardList },
+            { to: '/attendance', label: 'Attendance', Icon: CalendarCheck },
+            { to: '/parents',    label: 'Feedback',   Icon: MessageSquare },
           ]
         : [
             { to: '/',        label: 'Home',     Icon: LayoutDashboard },
@@ -57,7 +58,7 @@ export default function Layout() {
     '/':             'Dashboard',
     '/students':     'Students',
     '/students/new': 'Add Student',
-    '/attendance':   'Attendance',
+    '/attendance':   isAdmin ? 'Attendance' : 'Child Attendance',
     '/tests':        isAdmin ? 'Tests' : 'Grades',
     '/tests/new':    'Add Test',
     '/parents':      'Parent Portal',

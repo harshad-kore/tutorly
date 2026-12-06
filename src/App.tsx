@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useStore } from './store/useStore';
+import { useAuth } from './hooks/useAuth';
 import { onAuth, fetchUserProfile, signOutUser, waitForPendingRegistration } from './api/auth';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -10,12 +11,18 @@ import Dashboard from './pages/Dashboard';
 import Students from './pages/Students';
 import StudentForm from './pages/StudentForm';
 import Attendance from './pages/Attendance';
+import ParentAttendance from './pages/ParentAttendance';
 import Marksheets from './pages/Marksheets';
 import MarksheetForm from './pages/MarksheetForm';
 import ParentPortal from './pages/ParentPortal';
 import StudyMaterials from './pages/StudyMaterials';
 import MoreMenu from './pages/MoreMenu';
 import ManageUsers from './pages/ManageUsers';
+
+function AttendanceRoute() {
+  const { isAdmin } = useAuth();
+  return isAdmin ? <Attendance /> : <ParentAttendance />;
+}
 
 function AuthGate({ children }: { children: React.ReactNode }) {
   const { setUser, setAuthLoading, clearData } = useStore();
@@ -76,7 +83,7 @@ export default function App() {
             <Route path="students" element={<ProtectedRoute roles={['admin']}><Students /></ProtectedRoute>} />
             <Route path="students/new" element={<ProtectedRoute roles={['admin']}><StudentForm /></ProtectedRoute>} />
             <Route path="students/:id" element={<ProtectedRoute roles={['admin']}><StudentForm /></ProtectedRoute>} />
-            <Route path="attendance" element={<ProtectedRoute roles={['admin']}><Attendance /></ProtectedRoute>} />
+            <Route path="attendance" element={<ProtectedRoute roles={['admin', 'parent']}><AttendanceRoute /></ProtectedRoute>} />
             <Route path="tests/new" element={<ProtectedRoute roles={['admin']}><MarksheetForm /></ProtectedRoute>} />
             <Route path="manage-users" element={<ProtectedRoute roles={['admin']}><ManageUsers /></ProtectedRoute>} />
             <Route path="more" element={<ProtectedRoute roles={['admin']}><MoreMenu /></ProtectedRoute>} />
