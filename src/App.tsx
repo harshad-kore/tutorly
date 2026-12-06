@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useStore } from './store/useStore';
-import { onAuth, fetchUserProfile, signOutUser } from './api/auth';
+import { onAuth, fetchUserProfile, signOutUser, isRegistrationInFlight } from './api/auth';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
@@ -23,15 +23,25 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const unsub = onAuth(async (sessionUser) => {
       if (sessionUser) {
-        const profile = await fetchUserProfile(sessionUser.uid);
-        if (profile) {
-          setUser(profile);
-          setAuthLoading(false);
-          if (profile.approvalStatus === 'approved') {
-            useStore.getState().loadData();
+        try {
+          if (isRegistrationInFlight(sessionUser.uid)) {
+            await new Promise((r) => setTimeout(r, 800));
           }
-        } else {
-          await signOutUser();
+          const profile = await fetchUserProfile(sessionUser.uid);
+          if (profile) {
+            setUser(profile);
+            setAuthLoading(false);
+            if (profile.approvalStatus === 'approved') {
+              useStore.getState().loadData();
+            }
+          } else if (!isRegistrationInFlight(sessionUser.uid)) {
+            await signOutUser();
+            clearData();
+            setUser(null);
+            setAuthLoading(false);
+          }
+        } catch (err) {
+          console.error('AuthGate profile load failed:', err);
           clearData();
           setUser(null);
           setAuthLoading(false);

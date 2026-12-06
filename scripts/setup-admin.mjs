@@ -20,7 +20,8 @@ if (!email || !password || password.length < 6) {
 
 initializeApp({ credential: applicationDefault() });
 const auth = getAuth();
-const db = getFirestore();
+const databaseId = process.env.FIREBASE_DATABASE_ID || 'tutorly';
+const db = getFirestore(databaseId);
 
 async function main() {
   const existingAdmins = await db.collection('users').where('role', '==', 'admin').get();

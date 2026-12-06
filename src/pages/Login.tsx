@@ -4,6 +4,7 @@ import { signIn, registerPendingUser } from '../api/auth';
 import { sendEmailOtp, verifyEmailOtp } from '../api/otp';
 import { isFirebaseConfigured } from '../config/firebase';
 import { useAuth } from '../hooks/useAuth';
+import { useStore } from '../store/useStore';
 import { BOARDS, GRADES } from '../utils/helpers';
 import type { Board } from '../types';
 import {
@@ -68,14 +69,21 @@ export default function Login() {
 
   const handleLogin = async () => {
     if (!loginEmail.trim() || !loginPassword) {
-      setError('Please enter your email and password.');
+      setError('Please enter your email address and password.');
       return;
     }
     setBusy(true);
     setError('');
     try {
-      await signIn(loginEmail.trim(), loginPassword);
-      nav('/');
+      const profile = await signIn(loginEmail.trim(), loginPassword);
+      useStore.getState().setUser(profile);
+      useStore.getState().setAuthLoading(false);
+      if (profile.approvalStatus === 'approved') {
+        useStore.getState().loadData();
+        nav('/');
+      } else {
+        nav('/pending');
+      }
     } catch (e: any) {
       setError(friendlyError(e.code ?? e.message));
     } finally {
@@ -120,7 +128,7 @@ export default function Login() {
     setError('');
     try {
       await verifyEmailOtp(regEmail.trim(), otpCode.trim());
-      await registerPendingUser({
+      const profile = await registerPendingUser({
         email: regEmail.trim(),
         password: regPassword,
         displayName: regName.trim(),
@@ -129,6 +137,8 @@ export default function Login() {
           ? { requestedGrade: regGrade, requestedBoard: regBoard }
           : { requestedChildName: regChildName.trim() }),
       });
+      useStore.getState().setUser(profile);
+      useStore.getState().setAuthLoading(false);
       nav('/pending');
     } catch (e: any) {
       setError(friendlyError(e.code ?? e.message));
@@ -430,10 +440,14 @@ export default function Login() {
 
 function friendlyError(code: string): string {
   switch (code) {
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address (not a username).';
     case 'auth/user-not-found':
     case 'auth/wrong-password':
     case 'auth/invalid-credential':
       return 'Invalid email or password';
+    case 'auth/user-disabled':
+      return 'This account has been disabled.';
     case 'auth/email-already-in-use':
       return 'An account with this email already exists. Please sign in.';
     case 'auth/weak-password':

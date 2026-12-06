@@ -22,7 +22,7 @@ import Modal from './Modal';
 export default function Layout() {
   const { pathname } = useLocation();
   const nav = useNavigate();
-  const { user, isAdmin, isStudent } = useAuth();
+  const { user, isAdmin, isStudent, isParent } = useAuth();
   const loading = useStore((s) => s.loading);
   const students = useStore((s) => s.students);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -42,11 +42,15 @@ export default function Layout() {
           { to: '/tests',     label: 'My Grades', Icon: ClipboardList },
           { to: '/materials', label: 'Materials', Icon: BookOpen },
         ]
-      : [
-          { to: '/',        label: 'Home',     Icon: LayoutDashboard },
-          { to: '/tests',   label: 'Grades',   Icon: ClipboardList },
-          { to: '/parents', label: 'Feedback', Icon: MessageSquare },
-        ];
+      : isParent
+        ? [
+            { to: '/',        label: 'Home',     Icon: LayoutDashboard },
+            { to: '/tests',   label: 'Grades',   Icon: ClipboardList },
+            { to: '/parents', label: 'Feedback', Icon: MessageSquare },
+          ]
+        : [
+            { to: '/',        label: 'Home',     Icon: LayoutDashboard },
+          ];
 
   /* resolve title */
   const TITLES: Record<string, string> = {

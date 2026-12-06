@@ -1,6 +1,6 @@
-import { initializeApp, type FirebaseApp } from 'firebase/app';
+import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
-import { getFirestore, type Firestore } from 'firebase/firestore';
+import { initializeFirestore, getFirestore, type Firestore } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 
 const firebaseConfig = {
@@ -11,6 +11,8 @@ const firebaseConfig = {
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
   appId:             import.meta.env.VITE_FIREBASE_APP_ID,
 };
+
+const databaseId = (import.meta.env.VITE_FIREBASE_DATABASE_ID || '(default)').trim();
 
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey &&
@@ -25,10 +27,13 @@ let db: Firestore | null = null;
 let storage: FirebaseStorage | null = null;
 
 if (isFirebaseConfigured) {
-  app = initializeApp(firebaseConfig);
+  const existing = getApps().length > 0;
+  app = existing ? getApp() : initializeApp(firebaseConfig);
   auth = getAuth(app);
-  db = getFirestore(app);
+  db = existing
+    ? getFirestore(app, databaseId)
+    : initializeFirestore(app, { experimentalAutoDetectLongPolling: true }, databaseId);
   storage = getStorage(app);
 }
 
-export { app, auth, db, storage };
+export { app, auth, db, storage, databaseId };

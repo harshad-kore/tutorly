@@ -16,6 +16,11 @@ export interface AuthSessionUser {
 
 export type { RegisterPayload };
 
+let pendingRegistrationUid: string | null = null;
+export function isRegistrationInFlight(uid: string): boolean {
+  return pendingRegistrationUid === uid;
+}
+
 /* ── listen ── */
 export function onAuth(cb: (user: AuthSessionUser | null) => void) {
   if (!isFirebaseConfigured || !auth) {
@@ -25,12 +30,40 @@ export function onAuth(cb: (user: AuthSessionUser | null) => void) {
 }
 
 /* ── login ── */
-export async function signIn(email: string, password: string) {
+export async function signIn(email: string, password: string): Promise<AppUser> {
   if (!isFirebaseConfigured || !auth) {
-    localAuth.signIn(email, password);
-    return;
+    const uid = localAuth.signIn(email, password);
+    const profile = await fetchUserProfile(uid);
+    if (!profile) throw new Error('User profile not found.');
+    return profile;
   }
-  await signInWithEmailAndPassword(auth, email, password);
+
+  const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+  let profile: AppUser | null = null;
+  try {
+    profile = await fetchUserProfile(cred.user.uid);
+  } catch (err: any) {
+    await fbSignOut(auth).catch(() => {});
+    if (err?.code === 'permission-denied') {
+      throw new Error(
+        'Firestore permission denied. Verify firestore.rules are published on your Firestore database.',
+      );
+    }
+    if (err?.code === 'unavailable') {
+      throw new Error(
+        'Cannot reach Firestore database. Check VITE_FIREBASE_DATABASE_ID and your network connection.',
+      );
+    }
+    throw new Error(err?.message ?? 'Failed to load user profile from Firestore.');
+  }
+
+  if (!profile) {
+    await fbSignOut(auth).catch(() => {});
+    throw new Error(
+      `Account exists in Auth, but Firestore profile users/${cred.user.uid} is missing.`,
+    );
+  }
+  return profile;
 }
 
 /* ── student & parent self-registration (OTP verified, pending admin approval) ── */
@@ -40,23 +73,28 @@ export async function registerPendingUser(payload: RegisterPayload): Promise<App
   }
   const normalized = payload.email.trim().toLowerCase();
   const cred = await createUserWithEmailAndPassword(auth, normalized, payload.password);
-  await updateProfile(cred.user, { displayName: payload.displayName.trim() });
+  pendingRegistrationUid = cred.user.uid;
+  try {
+    await updateProfile(cred.user, { displayName: payload.displayName.trim() });
 
-  const appUser: AppUser = {
-    uid: cred.user.uid,
-    email: normalized,
-    displayName: payload.displayName.trim(),
-    role: payload.role,
-    linkedStudentIds: [],
-    emailVerified: true,
-    approvalStatus: 'pending',
-    ...(payload.requestedGrade !== undefined ? { requestedGrade: payload.requestedGrade } : {}),
-    ...(payload.requestedBoard !== undefined ? { requestedBoard: payload.requestedBoard } : {}),
-    ...(payload.requestedChildName ? { requestedChildName: payload.requestedChildName.trim() } : {}),
-    createdAt: new Date().toISOString(),
-  };
-  await setDocument('users', cred.user.uid, appUser);
-  return appUser;
+    const appUser: AppUser = {
+      uid: cred.user.uid,
+      email: normalized,
+      displayName: payload.displayName.trim(),
+      role: payload.role,
+      linkedStudentIds: [],
+      emailVerified: true,
+      approvalStatus: 'pending',
+      ...(payload.requestedGrade !== undefined ? { requestedGrade: payload.requestedGrade } : {}),
+      ...(payload.requestedBoard !== undefined ? { requestedBoard: payload.requestedBoard } : {}),
+      ...(payload.requestedChildName ? { requestedChildName: payload.requestedChildName.trim() } : {}),
+      createdAt: new Date().toISOString(),
+    };
+    await setDocument('users', cred.user.uid, appUser);
+    return appUser;
+  } finally {
+    pendingRegistrationUid = null;
+  }
 }
 
 /* ── admin creates already-approved user via REST (keeps admin session) ── */
@@ -103,7 +141,14 @@ export async function createUserAccount(
 
 /* ── fetch user profile ── */
 export async function fetchUserProfile(uid: string): Promise<AppUser | null> {
-  return getDocument<AppUser>('users', uid);
+  const doc = await getDocument<AppUser>('users', uid);
+  if (!doc) return null;
+  return {
+    ...doc,
+    linkedStudentIds: Array.isArray(doc.linkedStudentIds)
+      ? doc.linkedStudentIds.map((id) => String(id).trim()).filter(Boolean)
+      : [],
+  };
 }
 
 /* ── logout ── */

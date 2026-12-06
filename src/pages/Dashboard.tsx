@@ -15,7 +15,7 @@ import {
 
 export default function Dashboard() {
   const { students, attendance, marksheets, feedback, materials, appUsers } = useStore();
-  const { user, isAdmin, isStudent } = useAuth();
+  const { user, isAdmin, isStudent, isParent } = useAuth();
   const nav = useNavigate();
   const t = today();
 
@@ -196,6 +196,18 @@ export default function Dashboard() {
   }
 
   /* ── Parent dashboard ── */
+  if (!isParent) {
+    return (
+      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">
+        <p className="font-bold">Unrecognized user role: &ldquo;{String(user?.role ?? '')}&rdquo;</p>
+        <p className="mt-1 text-xs">
+          In Firestore <code className="font-mono">users/{user?.uid}</code>, <code className="font-mono">role</code> must be lowercase{' '}
+          <code className="font-mono">admin</code>, <code className="font-mono">student</code>, or <code className="font-mono">parent</code>.
+        </p>
+      </div>
+    );
+  }
+
   const presentCount = attendance.filter((a) => a.status === 'present').length;
   const attRate = attendance.length > 0 ? Math.round((presentCount / attendance.length) * 100) : 0;
   const recentChildTests = [...marksheets].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3);

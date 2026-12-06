@@ -72,10 +72,11 @@ export async function queryDocuments<T extends Record<string, any>>(
 ): Promise<T[]> {
   if (!isFirebaseConfigured || !db) return localDb.queryDocuments<T>(col, field, op, value);
   if (op === 'in' && Array.isArray(value)) {
-    if (value.length === 0) return [];
+    const valid = value.filter((v) => v !== '' && v != null);
+    if (valid.length === 0) return [];
     const results: T[] = [];
-    for (let i = 0; i < value.length; i += 30) {
-      const q = query(collection(db, col), where(field, 'in', value.slice(i, i + 30)));
+    for (let i = 0; i < valid.length; i += 30) {
+      const q = query(collection(db, col), where(field, 'in', valid.slice(i, i + 30)));
       const snap = await getDocs(q);
       snap.docs.forEach((d) => results.push(d.data() as T));
     }
@@ -106,11 +107,12 @@ export async function queryDocuments2<T extends Record<string, any>>(
 
 /* ── get docs by IDs (batched) ── */
 export async function getDocumentsByIds<T>(col: string, ids: string[]): Promise<T[]> {
-  if (ids.length === 0) return [];
-  if (!isFirebaseConfigured || !db) return localDb.getDocumentsByIds<T>(col, ids);
+  const validIds = ids.map((id) => id.trim()).filter(Boolean);
+  if (validIds.length === 0) return [];
+  if (!isFirebaseConfigured || !db) return localDb.getDocumentsByIds<T>(col, validIds);
   const batches: string[][] = [];
-  for (let i = 0; i < ids.length; i += 30) {
-    batches.push(ids.slice(i, i + 30));
+  for (let i = 0; i < validIds.length; i += 30) {
+    batches.push(validIds.slice(i, i + 30));
   }
   const results: T[] = [];
   for (const batch of batches) {
