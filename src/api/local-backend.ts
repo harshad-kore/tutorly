@@ -5,6 +5,7 @@
  * Provisions only the single backend Admin account (no demo accounts or demo data).
  */
 import type { AppUser, Board } from '../types';
+import { generateId } from '../utils/helpers';
 
 const PREFIX = 'tutorly_local_';
 const SESSION_KEY = `${PREFIX}session_uid`;
@@ -159,7 +160,7 @@ export const localAuth = {
     }
     if (payload.password.length < 6) throw new Error('auth/weak-password');
 
-    const uid = crypto.randomUUID();
+    const uid = generateId();
     localDb.setDocument<LocalAuthRecord>('auth_accounts', uid, {
       uid,
       email: normalized,
@@ -198,7 +199,7 @@ export const localAuth = {
       throw new Error('Email already exists');
     }
     if (password.length < 6) throw new Error('Password must be at least 6 characters');
-    const uid = crypto.randomUUID();
+    const uid = generateId();
     localDb.setDocument<LocalAuthRecord>('auth_accounts', uid, {
       uid,
       email: normalized,
