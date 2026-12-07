@@ -186,9 +186,9 @@ export default function ManageUsers() {
 
   const roleIcon = (r: Role) => {
     switch (r) {
-      case 'admin':   return <Shield size={13} />;
-      case 'student': return <GraduationCap size={13} />;
-      case 'parent':  return <User size={13} />;
+      case 'admin':   return <Shield size={12} />;
+      case 'student': return <GraduationCap size={12} />;
+      case 'parent':  return <User size={12} />;
     }
   };
 
@@ -196,10 +196,10 @@ export default function ManageUsers() {
     const cls = r === 'admin'
       ? 'bg-brand-100 text-brand-700'
       : r === 'student'
-        ? 'bg-sky-100 text-sky-700'
-        : 'bg-amber-100 text-amber-800';
+        ? 'bg-sand-100 text-sand-800'
+        : 'bg-[#E7F3EC] text-[#235337]';
     return (
-      <span className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold capitalize ${cls}`}>
+      <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${cls}`}>
         {roleIcon(r)} {r}
       </span>
     );
@@ -208,62 +208,82 @@ export default function ManageUsers() {
   const statusBadge = (status: AppUser['approvalStatus']) => {
     if (status === 'pending') {
       return (
-        <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-          <Clock size={12} /> Pending
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#F9EFE0] px-2.5 py-0.5 text-[11px] font-semibold text-[#784E14]">
+          <Clock size={11} /> Pending
         </span>
       );
     }
     if (status === 'rejected') {
       return (
-        <span className="inline-flex items-center gap-1 rounded-md bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-800">
-          <XCircle size={12} /> Rejected
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#FCECEB] px-2.5 py-0.5 text-[11px] font-semibold text-[#962D28]">
+          <XCircle size={11} /> Rejected
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">
-        <CheckCircle2 size={12} /> Approved
+      <span className="inline-flex items-center gap-1 rounded-full bg-[#E7F3EC] px-2.5 py-0.5 text-[11px] font-semibold text-[#235337]">
+        <CheckCircle2 size={11} /> Approved
       </span>
     );
   };
 
   const inputCls =
-    'min-h-[44px] w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-900 placeholder:text-stone-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100';
+    'min-h-[46px] w-full rounded-2xl border border-slate-200/90 bg-white px-4 py-3 text-sm text-[#1F242D] placeholder:text-[#5A6475] focus:border-[#2E3D58] focus:outline-none focus:ring-2 focus:ring-brand-100';
 
   const approvedCount = appUsers.filter((u) => u.approvalStatus === 'approved').length;
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-[#5A6475]">
         Approve OTP-verified Student &amp; Parent registrations and link parents to their children.
       </p>
 
-      {/* filter tabs */}
-      <div className="flex gap-2">
+      {/* filter tabs with count badges */}
+      <div className="flex flex-wrap gap-2">
         {([
-          { id: 'pending', label: `Pending (${pendingCount})` },
-          { id: 'approved', label: `Approved (${approvedCount})` },
-          { id: 'all', label: `All (${appUsers.length})` },
+          { id: 'pending', label: 'Pending', count: pendingCount },
+          { id: 'approved', label: 'Approved', count: approvedCount },
+          { id: 'all', label: 'All', count: appUsers.length },
         ] as const).map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setFilterTab(t.id)}
-            className={`min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
               filterTab === t.id
-                ? 'bg-brand-600 text-white'
-                : 'bg-stone-200/70 text-stone-700 active:bg-stone-200'
+                ? 'bg-[#2E3D58] text-white'
+                : 'border border-slate-200/80 bg-white text-[#475060] active:bg-slate-50'
             }`}
           >
-            {t.label}
+            <span>{t.label}</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+                filterTab === t.id ? 'bg-white/20 text-white' : 'bg-[#F1F2F5] text-[#2E3D58]'
+              }`}
+            >
+              {t.count}
+            </span>
           </button>
         ))}
       </div>
 
+      {/* Behance Warm Sand Quick-Add Bar */}
+      <button
+        type="button"
+        onClick={() => setShowCreate(true)}
+        aria-label="Create user account"
+        className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-2xl border border-sand-200 bg-sand-100 px-4 py-2.5 text-sm font-semibold text-sand-800 transition-colors active:bg-sand-200/70"
+      >
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sand-400 text-[#1F242D]">
+          <UserPlus size={16} />
+        </span>
+        <span>Create Approved Account</span>
+      </button>
+
       {/* user list */}
       {visibleUsers.length === 0 ? (
         <EmptyState
-          icon={<UsersRound size={48} />}
+          icon={<UsersRound size={32} />}
           title={filterTab === 'pending' ? 'No pending requests' : 'No users found'}
           description={
             filterTab === 'pending'
@@ -280,41 +300,41 @@ export default function ManageUsers() {
               .join(', ');
 
             return (
-              <div key={u.uid} className="relative space-y-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+              <div key={u.uid} className="relative space-y-3 rounded-[22px] border border-slate-200/70 bg-white p-4 shadow-sm">
                 {confirmDeleteUid === u.uid && (
-                  <div className="absolute inset-0 z-10 flex items-center justify-center gap-3 rounded-2xl bg-white/95 backdrop-blur-sm">
-                    <span className="text-sm font-semibold text-stone-700">Remove user?</span>
-                    <button type="button" onClick={() => handleDelete(u.uid)} className="min-h-[44px] rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Yes</button>
-                    <button type="button" onClick={() => setConfirmDeleteUid(null)} className="min-h-[44px] rounded-lg bg-stone-200 px-4 py-2 text-sm font-semibold text-stone-800">No</button>
+                  <div className="absolute inset-0 z-10 flex items-center justify-center gap-3 rounded-[22px] bg-white/95 backdrop-blur-sm">
+                    <span className="text-sm font-semibold text-[#1F242D]">Remove user?</span>
+                    <button type="button" onClick={() => handleDelete(u.uid)} className="min-h-[44px] rounded-full bg-[#C85A53] px-5 py-2 text-sm font-semibold text-white">Yes</button>
+                    <button type="button" onClick={() => setConfirmDeleteUid(null)} className="min-h-[44px] rounded-full bg-[#F1F2F5] px-5 py-2 text-sm font-semibold text-[#1F242D]">No</button>
                   </div>
                 )}
 
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-stone-100 text-sm font-bold text-stone-700">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F1F2F5] text-sm font-bold text-[#2E3D58]">
                     {u.displayName.charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="truncate text-sm font-semibold text-stone-900">{u.displayName}</p>
+                      <p className="truncate text-sm font-semibold text-[#1F242D]">{u.displayName}</p>
                       {roleBadge(u.role)}
                       {statusBadge(u.approvalStatus)}
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-stone-600">
+                    <p className="mt-0.5 truncate text-xs text-[#5A6475]">
                       {u.email} {u.emailVerified ? '· Email verified' : ''}
                     </p>
 
                     {u.role === 'student' && u.requestedGrade && u.approvalStatus === 'pending' && (
-                      <p className="mt-1 text-xs font-medium text-stone-700">
+                      <p className="mt-1 text-xs font-medium text-[#1F242D]">
                         Requested: Grade {u.requestedGrade} · {u.requestedBoard}
                       </p>
                     )}
                     {u.role === 'parent' && u.requestedChildName && u.approvalStatus === 'pending' && (
-                      <p className="mt-1 text-xs font-medium text-stone-700">
+                      <p className="mt-1 text-xs font-medium text-[#1F242D]">
                         Child note: {u.requestedChildName}
                       </p>
                     )}
                     {linkedNames && (
-                      <p className="mt-1 text-xs font-semibold text-brand-700">
+                      <p className="mt-1 text-xs font-semibold text-[#2E3D58]">
                         Linked: {linkedNames}
                       </p>
                     )}
@@ -324,14 +344,14 @@ export default function ManageUsers() {
                       type="button"
                       onClick={() => setConfirmDeleteUid(u.uid)}
                       aria-label={`Remove ${u.displayName}`}
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-stone-600 active:bg-rose-50 active:text-rose-600"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F7F8FA] text-[#5A6475] active:bg-[#FCECEB] active:text-[#962D28]"
                     >
-                      <Trash2 size={18} />
+                      <Trash2 size={17} />
                     </button>
                   )}
                 </div>
 
-                {/* Action buttons for pending / approved non-admin users */}
+                {/* Action buttons */}
                 {u.role !== 'admin' && (
                   <div className="flex flex-wrap gap-2 pt-0.5">
                     {u.approvalStatus === 'pending' && (
@@ -339,7 +359,7 @@ export default function ManageUsers() {
                         <button
                           type="button"
                           onClick={() => openApproveOrLinkModal(u)}
-                          className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-semibold text-white active:bg-brand-700"
+                          className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#2E3D58] px-4 py-2 text-xs font-semibold text-white active:bg-[#243046]"
                         >
                           <CheckCircle2 size={15} />
                           {u.role === 'parent' ? 'Approve & Link Child' : 'Approve & Link'}
@@ -347,7 +367,7 @@ export default function ManageUsers() {
                         <button
                           type="button"
                           onClick={() => handleReject(u.uid)}
-                          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 active:bg-rose-100"
+                          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-rose-200 bg-[#FCECEB] px-4 py-2 text-xs font-semibold text-[#962D28] active:bg-rose-100"
                         >
                           <XCircle size={15} /> Reject
                         </button>
@@ -357,7 +377,7 @@ export default function ManageUsers() {
                       <button
                         type="button"
                         onClick={() => openApproveOrLinkModal(u)}
-                        className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-stone-100 px-3.5 py-2 text-xs font-semibold text-stone-700 active:bg-stone-200"
+                        className="flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#F1F2F5] px-4 py-2 text-xs font-semibold text-[#2E3D58] active:bg-slate-200"
                       >
                         <Link2 size={15} />
                         {u.role === 'parent' ? 'Link / Edit Children' : 'Change Linked Student'}
@@ -367,7 +387,7 @@ export default function ManageUsers() {
                       <button
                         type="button"
                         onClick={() => openApproveOrLinkModal(u)}
-                        className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-700 active:bg-brand-100"
+                        className="flex min-h-[44px] items-center gap-1.5 rounded-full bg-brand-100 px-4 py-2 text-xs font-semibold text-brand-700 active:bg-brand-200"
                       >
                         <CheckCircle2 size={15} /> Reconsider &amp; Approve
                       </button>
@@ -379,17 +399,6 @@ export default function ManageUsers() {
           })}
         </div>
       )}
-
-      {/* FAB – admin direct account creation */}
-      <button
-        type="button"
-        onClick={() => setShowCreate(true)}
-        aria-label="Create user account"
-        className="fixed bottom-20 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg shadow-brand-600/30 active:bg-brand-700"
-        style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
-      >
-        <UserPlus size={24} />
-      </button>
 
       {/* ── Approve & Link Modal ── */}
       <Modal
@@ -403,24 +412,23 @@ export default function ManageUsers() {
       >
         {linkModalUser && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs">
-              <p className="font-semibold text-stone-900">{linkModalUser.displayName}</p>
-              <p className="text-stone-600">{linkModalUser.email}</p>
+            <div className="rounded-2xl border border-slate-200/80 bg-[#F7F8FA] p-3.5 text-xs">
+              <p className="font-semibold text-[#1F242D]">{linkModalUser.displayName}</p>
+              <p className="text-[#5A6475]">{linkModalUser.email}</p>
               {linkModalUser.requestedChildName && (
-                <p className="mt-1 font-medium text-brand-700">
+                <p className="mt-1 font-medium text-[#2E3D58]">
                   Requested child: {linkModalUser.requestedChildName}
                 </p>
               )}
             </div>
 
-            {/* For pending students: toggle between creating new Student profile or linking existing */}
             {linkModalUser.role === 'student' && linkModalUser.approvalStatus === 'pending' && (
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setStudentMode('create')}
-                  className={`min-h-[44px] rounded-xl px-2 text-xs font-semibold ${
-                    studentMode === 'create' ? 'bg-brand-600 text-white' : 'bg-stone-100 text-stone-700'
+                  className={`min-h-[44px] rounded-full px-3 text-xs font-semibold ${
+                    studentMode === 'create' ? 'bg-[#2E3D58] text-white' : 'bg-[#F1F2F5] text-[#475060]'
                   }`}
                 >
                   New Student Profile
@@ -428,8 +436,8 @@ export default function ManageUsers() {
                 <button
                   type="button"
                   onClick={() => setStudentMode('existing')}
-                  className={`min-h-[44px] rounded-xl px-2 text-xs font-semibold ${
-                    studentMode === 'existing' ? 'bg-brand-600 text-white' : 'bg-stone-100 text-stone-700'
+                  className={`min-h-[44px] rounded-full px-3 text-xs font-semibold ${
+                    studentMode === 'existing' ? 'bg-[#2E3D58] text-white' : 'bg-[#F1F2F5] text-[#475060]'
                   }`}
                 >
                   Link Existing ({students.length})
@@ -469,11 +477,11 @@ export default function ManageUsers() {
               </div>
             ) : (
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5A6475]">
                   {linkModalUser.role === 'parent' ? 'Select Child(ren) to Link *' : 'Select Student Profile *'}
                 </label>
                 {students.length === 0 ? (
-                  <p className="rounded-xl bg-amber-50 p-3 text-xs font-medium text-amber-800">
+                  <p className="rounded-2xl bg-[#F9EFE0] p-3 text-xs font-medium text-[#784E14]">
                     No student profiles exist yet. Add a student first under the Students tab.
                   </p>
                 ) : (
@@ -485,14 +493,16 @@ export default function ManageUsers() {
                           key={s.id}
                           type="button"
                           onClick={() => toggleSelectedStudent(s.id, linkModalUser.role === 'parent')}
-                          className={`flex min-h-[48px] w-full items-center gap-2 rounded-xl px-3.5 py-2 text-left text-sm transition-colors ${
+                          className={`flex min-h-[48px] w-full items-center gap-2 rounded-2xl px-3.5 py-2 text-left text-sm transition-colors ${
                             selected
-                              ? 'bg-brand-100 font-semibold text-brand-800 ring-1 ring-brand-300'
-                              : 'bg-stone-50 text-stone-700 active:bg-stone-100'
+                              ? 'bg-[#2E3D58] font-semibold text-white'
+                              : 'bg-[#F7F8FA] text-[#1F242D] active:bg-slate-200'
                           }`}
                         >
                           <span className="flex-1 truncate">{s.name}</span>
-                          <span className="shrink-0 text-xs text-stone-600">Grade {s.grade} · {s.board}</span>
+                          <span className={`shrink-0 text-xs ${selected ? 'text-white/80' : 'text-[#5A6475]'}`}>
+                            Grade {s.grade} · {s.board}
+                          </span>
                         </button>
                       );
                     })}
@@ -502,14 +512,14 @@ export default function ManageUsers() {
             )}
 
             {linkError && (
-              <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">{linkError}</p>
+              <p className="rounded-2xl bg-[#FCECEB] px-3 py-2 text-xs font-semibold text-[#962D28]">{linkError}</p>
             )}
 
             <button
               type="button"
               onClick={handleSaveApprovalOrLinks}
               disabled={linkBusy}
-              className="min-h-[48px] w-full rounded-xl bg-brand-600 py-3 text-sm font-semibold text-white disabled:opacity-45 active:bg-brand-700"
+              className="min-h-[48px] w-full rounded-full bg-[#2E3D58] py-3 text-sm font-semibold text-white disabled:opacity-45 active:bg-[#243046]"
             >
               {linkBusy
                 ? 'Saving…'
@@ -534,8 +544,8 @@ export default function ManageUsers() {
                 key={r}
                 type="button"
                 onClick={() => { setRole(r); setLinkedIds([]); }}
-                className={`min-h-[44px] flex-1 rounded-xl py-2.5 text-sm font-semibold capitalize transition-colors ${
-                  role === r ? 'bg-brand-600 text-white' : 'bg-stone-100 text-stone-700 active:bg-stone-200'
+                className={`min-h-[44px] flex-1 rounded-full py-2.5 text-sm font-semibold capitalize transition-colors ${
+                  role === r ? 'bg-[#2E3D58] text-white' : 'bg-[#F1F2F5] text-[#475060] active:bg-slate-200'
                 }`}
               >
                 {r}
@@ -544,11 +554,11 @@ export default function ManageUsers() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5A6475]">
               Link to Student{role === 'parent' ? '(s)' : ''}
             </label>
             {students.length === 0 ? (
-              <p className="text-xs text-stone-600">Add students first before creating accounts.</p>
+              <p className="text-xs text-[#5A6475]">Add students first before creating accounts.</p>
             ) : (
               <div className="max-h-44 space-y-1.5 overflow-y-auto">
                 {students.map((s) => (
@@ -559,14 +569,16 @@ export default function ManageUsers() {
                       if (role === 'student') setLinkedIds([s.id]);
                       else setLinkedIds((prev) => (prev.includes(s.id) ? prev.filter((x) => x !== s.id) : [...prev, s.id]));
                     }}
-                    className={`flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors ${
+                    className={`flex min-h-[44px] w-full items-center gap-2 rounded-2xl px-3.5 py-2 text-left text-sm transition-colors ${
                       linkedIds.includes(s.id)
-                        ? 'bg-brand-100 font-semibold text-brand-800'
-                        : 'bg-stone-50 text-stone-700 active:bg-stone-100'
+                        ? 'bg-[#2E3D58] font-semibold text-white'
+                        : 'bg-[#F7F8FA] text-[#1F242D] active:bg-slate-200'
                     }`}
                   >
                     <span className="flex-1 truncate">{s.name}</span>
-                    <span className="shrink-0 text-xs text-stone-600">Grade {s.grade} · {s.board}</span>
+                    <span className={`shrink-0 text-xs ${linkedIds.includes(s.id) ? 'text-white/80' : 'text-[#5A6475]'}`}>
+                      Grade {s.grade} · {s.board}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -574,14 +586,14 @@ export default function ManageUsers() {
           </div>
 
           {createError && (
-            <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">{createError}</p>
+            <p className="rounded-2xl bg-[#FCECEB] px-3 py-2 text-xs font-semibold text-[#962D28]">{createError}</p>
           )}
 
           <button
             type="button"
             onClick={handleCreateAccount}
             disabled={createBusy || !email.trim() || !password || !name.trim()}
-            className="min-h-[48px] w-full rounded-xl bg-brand-600 py-3 text-sm font-semibold text-white disabled:opacity-40 active:bg-brand-700"
+            className="min-h-[48px] w-full rounded-full bg-[#2E3D58] py-3 text-sm font-semibold text-white disabled:opacity-40 active:bg-[#243046]"
           >
             {createBusy ? 'Creating…' : 'Create Account'}
           </button>

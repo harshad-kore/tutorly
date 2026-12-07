@@ -72,14 +72,14 @@ export function gradeFromPct(p: number): string {
 
 export function statusColor(status: string): string {
   switch (status) {
-    case 'present':     return 'bg-emerald-100 text-emerald-800';
-    case 'absent':      return 'bg-rose-100 text-rose-800';
-    case 'late':        return 'bg-amber-100 text-amber-800';
-    case 'concern':     return 'bg-rose-100 text-rose-800';
-    case 'feedback':    return 'bg-sky-100 text-sky-800';
-    case 'appreciation':return 'bg-emerald-100 text-emerald-800';
-    case 'open':        return 'bg-amber-100 text-amber-800';
-    case 'resolved':    return 'bg-emerald-100 text-emerald-800';
-    default:            return 'bg-stone-100 text-stone-700';
+    case 'present':     return 'bg-[#E7F3EC] text-[#235337]';
+    case 'absent':      return 'bg-[#FCECEB] text-[#962D28]';
+    case 'late':        return 'bg-[#F9EFE0] text-[#784E14]';
+    case 'concern':     return 'bg-[#FCECEB] text-[#962D28]';
+    case 'feedback':    return 'bg-[#EDF1F7] text-[#2E3D58]';
+    case 'appreciation':return 'bg-[#E7F3EC] text-[#235337]';
+    case 'open':        return 'bg-[#F9EFE0] text-[#784E14]';
+    case 'resolved':    return 'bg-[#E7F3EC] text-[#235337]';
+    default:            return 'bg-[#F1F2F5] text-[#475060]';
   }
 }

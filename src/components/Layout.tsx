@@ -12,6 +12,9 @@ import {
   Shield,
   GraduationCap,
   User as UserIcon,
+  ChevronLeft,
+  MoreVertical,
+  Bell,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useStore } from '../store/useStore';
@@ -25,7 +28,13 @@ export default function Layout() {
   const { user, isAdmin, isStudent, isParent } = useAuth();
   const loading = useStore((s) => s.loading);
   const students = useStore((s) => s.students);
+  const appUsers = useStore((s) => s.appUsers);
+  const feedback = useStore((s) => s.feedback);
   const [accountOpen, setAccountOpen] = useState(false);
+
+  const pendingCount = appUsers.filter((u) => u.approvalStatus === 'pending').length;
+  const openFeedback = feedback.filter((f) => f.status === 'open').length;
+  const hasAlerts = isAdmin ? (pendingCount > 0 || openFeedback > 0) : false;
 
   /* role-aware bottom nav */
   const tabs = isAdmin
@@ -39,7 +48,7 @@ export default function Layout() {
     : isStudent
       ? [
           { to: '/',          label: 'Home',      Icon: LayoutDashboard },
-          { to: '/tests',     label: 'My Grades', Icon: ClipboardList },
+          { to: '/tests',     label: 'Grades',    Icon: ClipboardList },
           { to: '/materials', label: 'Materials', Icon: BookOpen },
         ]
       : isParent
@@ -50,7 +59,7 @@ export default function Layout() {
             { to: '/parents',    label: 'Feedback',   Icon: MessageSquare },
           ]
         : [
-            { to: '/',        label: 'Home',     Icon: LayoutDashboard },
+            { to: '/', label: 'Home', Icon: LayoutDashboard },
           ];
 
   /* resolve title */
@@ -70,6 +79,17 @@ export default function Layout() {
     TITLES[pathname] ??
     (pathname.startsWith('/students/') ? 'Edit Student' : 'Tutorly');
 
+  /* sub-page back paths */
+  const backTarget =
+    pathname === '/students/new' || pathname.startsWith('/students/')
+      ? '/students'
+      : pathname === '/tests/new'
+        ? '/tests'
+        : pathname === '/manage-users' ||
+          (isAdmin && (pathname === '/parents' || pathname === '/materials'))
+          ? '/more'
+          : null;
+
   const handleLogout = async () => {
     setAccountOpen(false);
     await signOutUser();
@@ -80,8 +100,8 @@ export default function Layout() {
     user?.role === 'admin'
       ? 'bg-brand-100 text-brand-700'
       : user?.role === 'student'
-        ? 'bg-sky-100 text-sky-700'
-        : 'bg-amber-100 text-amber-800';
+        ? 'bg-sand-100 text-sand-800'
+        : 'bg-[#E7F3EC] text-[#235337]';
 
   const RoleIcon =
     user?.role === 'admin'
@@ -91,30 +111,72 @@ export default function Layout() {
         : UserIcon;
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-stone-50">
-      {/* ── top bar ── */}
+    <div className="flex min-h-[100dvh] flex-col bg-[#F7F8FA]">
+      {/* ── minimal architectural top bar ── */}
       <header
-        className="fixed inset-x-0 top-0 z-30 border-b border-stone-200 bg-white/90 backdrop-blur-lg"
+        className="fixed inset-x-0 top-0 z-30 bg-[#F7F8FA]/90 backdrop-blur-xl"
         style={{ paddingTop: 'env(safe-area-inset-top)' }}
       >
-        <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between gap-3 px-4">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <h1 className="truncate text-lg font-bold text-stone-900">{title}</h1>
+        <div className="mx-auto flex h-16 w-full max-w-3xl items-center justify-between gap-3 px-4">
+          {/* Left circular action */}
+          {backTarget ? (
+            <button
+              type="button"
+              onClick={() => nav(backTarget)}
+              aria-label="Go back"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#2E3D58] shadow-sm active:scale-95"
+            >
+              <ChevronLeft size={20} />
+            </button>
+          ) : isAdmin ? (
+            <button
+              type="button"
+              onClick={() => nav('/more')}
+              aria-label="Open menu"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#2E3D58] shadow-sm active:scale-95"
+            >
+              <MoreVertical size={18} />
+            </button>
+          ) : (
+            <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#2E3D58] text-sm font-bold text-white shadow-sm">
+              <span>T</span>
+              <span className="absolute right-0 top-0 h-3.5 w-3.5 rounded-bl-md bg-[#D6B489]" />
+            </div>
+          )}
+
+          {/* Centered title */}
+          <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
+            <h1 className="truncate text-base font-semibold tracking-tight text-[#1F242D]">
+              {title}
+            </h1>
             {!isFirebaseConfigured && (
-              <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+              <span className="shrink-0 rounded-full bg-sand-100 px-2 py-0.5 text-[10px] font-semibold text-sand-800">
                 Preview
               </span>
             )}
           </div>
-          {user && (
+
+          {/* Right circular account / notification button */}
+          {user ? (
             <button
               type="button"
               onClick={() => setAccountOpen(true)}
               aria-label="Account menu"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700 active:bg-brand-200"
+              className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#2E3D58] shadow-sm active:scale-95"
             >
-              {user.displayName.charAt(0).toUpperCase()}
+              {hasAlerts ? (
+                <Bell size={18} />
+              ) : (
+                <span className="text-sm font-bold text-[#2E3D58]">
+                  {user.displayName.charAt(0).toUpperCase()}
+                </span>
+              )}
+              {hasAlerts && (
+                <span className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-[#C85A53] ring-2 ring-white" />
+              )}
             </button>
+          ) : (
+            <div className="h-11 w-11 shrink-0" />
           )}
         </div>
       </header>
@@ -123,8 +185,8 @@ export default function Layout() {
       <main
         className="flex-1 overflow-x-hidden px-4"
         style={{
-          paddingTop: 'calc(3.5rem + env(safe-area-inset-top) + 1rem)',
-          paddingBottom: 'calc(4.5rem + env(safe-area-inset-bottom) + 1.5rem)',
+          paddingTop: 'calc(4rem + env(safe-area-inset-top) + 0.5rem)',
+          paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom))',
         }}
       >
         <div className="mx-auto w-full max-w-3xl">
@@ -138,30 +200,40 @@ export default function Layout() {
         </div>
       </main>
 
-      {/* ── bottom nav ── */}
+      {/* ── floating capsule bottom navigation ── */}
       <nav
         aria-label="Primary navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4"
+        style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
       >
-        <div className="mx-auto flex h-16 w-full max-w-3xl items-center justify-around px-1">
+        <div className="pointer-events-auto mx-auto flex w-full max-w-lg items-center justify-around rounded-full border border-slate-200/80 bg-white/95 px-2 py-1.5 shadow-[0_10px_30px_rgba(31,36,45,0.08)] backdrop-blur-xl">
           {tabs.map(({ to, label, Icon }) => (
             <NavLink
               key={to}
               to={to}
               end={to === '/'}
-              className={({ isActive }) =>
-                `flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
-                  isActive
-                    ? 'text-brand-700'
-                    : 'text-stone-600 active:bg-stone-100'
-                }`
-              }
+              className="flex min-h-[48px] min-w-[52px] flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1 transition-colors"
             >
               {({ isActive }) => (
                 <>
-                  <Icon size={21} strokeWidth={isActive ? 2.4 : 1.9} />
-                  <span>{label}</span>
+                  <span
+                    className={`flex h-9 w-9 items-center justify-center rounded-full transition-all ${
+                      isActive
+                        ? 'bg-[#2E3D58] text-white shadow-sm'
+                        : 'text-[#4B5565]'
+                    }`}
+                  >
+                    <Icon size={18} strokeWidth={isActive ? 2.2 : 1.8} />
+                  </span>
+                  <span
+                    className={`text-[10px] leading-none ${
+                      isActive
+                        ? 'font-bold text-[#2E3D58]'
+                        : 'font-medium text-[#5A6475]'
+                    }`}
+                  >
+                    {label}
+                  </span>
                 </>
               )}
             </NavLink>
@@ -173,28 +245,54 @@ export default function Layout() {
       <Modal open={accountOpen} onClose={() => setAccountOpen(false)} title="Account">
         {user && (
           <div className="space-y-4">
-            <div className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-stone-50 p-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-100 text-lg font-bold text-brand-700">
+            <div className="flex items-center gap-3.5 rounded-3xl border border-slate-200/80 bg-[#F7F8FA] p-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#2E3D58] text-lg font-bold text-white">
                 {user.displayName.charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-semibold text-stone-900">{user.displayName}</p>
-                <p className="truncate text-xs text-stone-600">{user.email}</p>
-                <span className={`mt-1.5 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold capitalize ${roleBadgeClass}`}>
+                <p className="truncate text-base font-semibold text-[#1F242D]">{user.displayName}</p>
+                <p className="truncate text-xs text-[#5A6475]">{user.email}</p>
+                <span className={`mt-1.5 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${roleBadgeClass}`}>
                   <RoleIcon size={12} /> {user.role}
                 </span>
               </div>
             </div>
 
+            {isAdmin && hasAlerts && (
+              <div className="space-y-2 rounded-3xl border border-sand-200 bg-sand-50 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-sand-800">Notifications</p>
+                {pendingCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => { setAccountOpen(false); nav('/manage-users'); }}
+                    className="flex min-h-[44px] w-full items-center justify-between rounded-2xl bg-white px-3.5 py-2 text-xs font-semibold text-[#1F242D]"
+                  >
+                    <span>Pending user approvals</span>
+                    <span className="rounded-full bg-sand-100 px-2.5 py-0.5 text-sand-800">{pendingCount}</span>
+                  </button>
+                )}
+                {openFeedback > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => { setAccountOpen(false); nav('/parents'); }}
+                    className="flex min-h-[44px] w-full items-center justify-between rounded-2xl bg-white px-3.5 py-2 text-xs font-semibold text-[#1F242D]"
+                  >
+                    <span>Open parent feedback</span>
+                    <span className="rounded-full bg-[#FCECEB] px-2.5 py-0.5 text-[#962D28]">{openFeedback}</span>
+                  </button>
+                )}
+              </div>
+            )}
+
             {!isAdmin && students.length > 0 && (
-              <div className="rounded-2xl border border-stone-200 bg-white p-3.5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+              <div className="rounded-3xl border border-slate-200/80 bg-white p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#5A6475]">
                   {isStudent ? 'Student Profile' : 'Linked Student(s)'}
                 </p>
-                <ul className="mt-1.5 space-y-1">
+                <ul className="mt-2 space-y-1.5">
                   {students.map((s) => (
-                    <li key={s.id} className="text-sm font-medium text-stone-800">
-                      {s.name} · <span className="text-stone-600">Grade {s.grade} ({s.board})</span>
+                    <li key={s.id} className="text-sm font-semibold text-[#1F242D]">
+                      {s.name} · <span className="font-medium text-[#5A6475]">Grade {s.grade} ({s.board})</span>
                     </li>
                   ))}
                 </ul>
@@ -204,7 +302,7 @@ export default function Layout() {
             <button
               type="button"
               onClick={handleLogout}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-3 text-sm font-semibold text-white active:bg-rose-700"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#2E3D58] px-4 py-3 text-sm font-semibold text-white active:bg-[#243046]"
             >
               <LogOut size={18} /> Sign Out
             </button>

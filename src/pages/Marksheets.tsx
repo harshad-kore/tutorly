@@ -24,7 +24,7 @@ export default function Marksheets() {
   const sorted = [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   const inputCls =
-    'min-h-[44px] w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100';
+    'min-h-[46px] w-full rounded-2xl border border-slate-200/80 bg-white px-4 py-3 text-sm text-[#1F242D] shadow-sm focus:border-[#2E3D58] focus:outline-none focus:ring-2 focus:ring-brand-100';
 
   return (
     <div className="space-y-4">
@@ -46,16 +46,31 @@ export default function Marksheets() {
         </div>
       )}
 
+      {/* Behance Warm Sand Quick-Add Bar – admin only */}
+      {isAdmin && (
+        <button
+          type="button"
+          onClick={() => nav('/tests/new')}
+          aria-label="Add test score"
+          className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-2xl border border-sand-200 bg-sand-100 px-4 py-2.5 text-sm font-semibold text-sand-800 transition-colors active:bg-sand-200/70"
+        >
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sand-400 text-[#1F242D]">
+            <Plus size={18} />
+          </span>
+          <span>Add Test Score</span>
+        </button>
+      )}
+
       {sorted.length === 0 ? (
         <EmptyState
-          icon={<ClipboardList size={48} />}
+          icon={<ClipboardList size={32} />}
           title="No test records"
           description={isAdmin ? 'Add test scores to track student performance' : 'No tests recorded yet'}
           action={isAdmin ? (
             <button
               type="button"
               onClick={() => nav('/tests/new')}
-              className="mt-2 min-h-[44px] rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white active:bg-brand-700"
+              className="mt-2 min-h-[44px] rounded-full bg-[#2E3D58] px-6 py-3 text-sm font-semibold text-white active:bg-[#243046]"
             >
               Add Test Score
             </button>
@@ -67,69 +82,64 @@ export default function Marksheets() {
             const student = students.find((s) => s.id === m.studentId);
             const p = pct(m.obtainedMarks, m.totalMarks);
             const g = m.grade || gradeFromPct(p);
+            const badgeCls =
+              p >= 70
+                ? 'bg-[#E7F3EC] text-[#235337]'
+                : p >= 40
+                  ? 'bg-[#F9EFE0] text-[#784E14]'
+                  : 'bg-[#FCECEB] text-[#962D28]';
+            const barCls = p >= 70 ? 'bg-[#3F6B4E]' : p >= 40 ? 'bg-[#D6B489]' : 'bg-[#C85A53]';
+
             return (
-              <div key={m.id} className="relative rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+              <div key={m.id} className="relative rounded-[22px] border border-slate-200/70 bg-white p-4 shadow-sm">
                 {confirmId === m.id && (
-                  <div className="absolute inset-0 z-10 flex items-center justify-center gap-3 rounded-2xl bg-white/95 backdrop-blur-sm">
-                    <span className="text-sm font-semibold text-stone-700">Delete marksheet?</span>
+                  <div className="absolute inset-0 z-10 flex items-center justify-center gap-3 rounded-[22px] bg-white/95 backdrop-blur-sm">
+                    <span className="text-sm font-semibold text-[#1F242D]">Delete marksheet?</span>
                     <button
                       type="button"
                       onClick={() => { deleteMarksheet(m.id); setConfirmId(null); }}
-                      className="min-h-[44px] rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white"
+                      className="min-h-[44px] rounded-full bg-[#C85A53] px-5 py-2 text-sm font-semibold text-white"
                     >
                       Yes
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmId(null)}
-                      className="min-h-[44px] rounded-lg bg-stone-200 px-4 py-2 text-sm font-semibold text-stone-800"
+                      className="min-h-[44px] rounded-full bg-[#F1F2F5] px-5 py-2 text-sm font-semibold text-[#1F242D]"
                     >
                       No
                     </button>
                   </div>
                 )}
                 <div className="flex items-start gap-3">
-                  <div className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl text-xs font-bold ${p >= 70 ? 'bg-emerald-100 text-emerald-800' : p >= 40 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}`}>
-                    <span className="text-lg leading-none">{g}</span>
-                    <span className="text-[11px] font-semibold opacity-90">{p}%</span>
+                  <div className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl text-xs font-bold ${badgeCls}`}>
+                    <span className="text-base leading-none">{g}</span>
+                    <span className="tabular-nums mt-0.5 text-[10px] font-semibold opacity-90">{p}%</span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-stone-900">{m.testName}</p>
-                    <p className="text-xs font-medium text-stone-600">{student?.name ?? 'Unknown'} · {m.subject}</p>
-                    <p className="mt-1 text-xs text-stone-600">{m.obtainedMarks}/{m.totalMarks} marks · {m.date}</p>
-                    {m.remarks && <p className="mt-1 text-xs italic text-stone-600">{m.remarks}</p>}
+                    <p className="truncate text-sm font-semibold text-[#1F242D]">{m.testName}</p>
+                    <p className="text-xs font-medium text-[#5A6475]">{student?.name ?? 'Unknown'} · {m.subject}</p>
+                    <p className="tabular-nums mt-1 text-xs text-[#5A6475]">{m.obtainedMarks}/{m.totalMarks} marks · {m.date}</p>
+                    {m.remarks && <p className="mt-1 text-xs italic text-[#5A6475]">{m.remarks}</p>}
                   </div>
                   {isAdmin && (
                     <button
                       type="button"
                       onClick={() => setConfirmId(m.id)}
                       aria-label={`Delete ${m.testName}`}
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-stone-600 active:bg-rose-50 active:text-rose-600"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F7F8FA] text-[#5A6475] active:bg-[#FCECEB] active:text-[#962D28]"
                     >
-                      <Trash2 size={18} />
+                      <Trash2 size={17} />
                     </button>
                   )}
                 </div>
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-stone-100">
-                  <div className={`h-full rounded-full transition-all ${p >= 70 ? 'bg-emerald-500' : p >= 40 ? 'bg-amber-500' : 'bg-rose-500'}`} style={{ width: `${p}%` }} />
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#F1F2F5]">
+                  <div className={`h-full rounded-full transition-all ${barCls}`} style={{ width: `${p}%` }} />
                 </div>
               </div>
             );
           })}
         </div>
-      )}
-
-      {/* FAB – admin only */}
-      {isAdmin && (
-        <button
-          type="button"
-          onClick={() => nav('/tests/new')}
-          aria-label="Add test score"
-          className="fixed bottom-20 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg shadow-brand-600/30 active:bg-brand-700"
-          style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
-        >
-          <Plus size={26} />
-        </button>
       )}
     </div>
   );

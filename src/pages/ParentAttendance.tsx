@@ -81,6 +81,13 @@ export default function ParentAttendance() {
       .sort((a, b) => b.date.localeCompare(a.date));
   }, [rangeFiltered, statusFilter]);
 
+  /* Up to 10 most recent records in range (ascending) for Behance capsule bar strip */
+  const chartBars = useMemo(() => {
+    return [...rangeFiltered]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(-10);
+  }, [rangeFiltered]);
+
   const rangeLabel = useMemo(() => {
     if (!fromDate && !toDate) return 'All recorded dates';
     if (fromDate && toDate) return `${fromDate} to ${toDate}`;
@@ -89,12 +96,12 @@ export default function ParentAttendance() {
   }, [fromDate, toDate]);
 
   const inputCls =
-    'min-h-[44px] w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100';
+    'min-h-[44px] w-full rounded-2xl border border-slate-200 bg-[#F7F8FA] px-3.5 py-2.5 text-sm text-[#1F242D] focus:border-[#2E3D58] focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-100';
 
   if (students.length === 0) {
     return (
       <EmptyState
-        icon={<CalendarCheck size={48} />}
+        icon={<CalendarCheck size={32} />}
         title="No linked child"
         description="Your linked child's attendance will appear here once configured by the tutor."
       />
@@ -107,7 +114,7 @@ export default function ParentAttendance() {
 
   return (
     <div className="space-y-4">
-      {/* Child selector or single-child header */}
+      {/* Child selector or single-child pill */}
       {students.length > 1 ? (
         <select
           aria-label="Filter by child"
@@ -123,30 +130,51 @@ export default function ParentAttendance() {
           ))}
         </select>
       ) : (
-        <div className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-3.5 shadow-sm">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
+        <div className="flex items-center gap-3 rounded-[22px] border border-slate-200/70 bg-white p-3.5 shadow-sm">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F1F2F5] text-[#2E3D58]">
             <GraduationCap size={19} />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-stone-900">{students[0].name}</p>
-            <p className="text-xs text-stone-600">
+            <p className="truncate text-sm font-semibold text-[#1F242D]">{students[0].name}</p>
+            <p className="text-xs text-[#5A6475]">
               Grade {students[0].grade} · {students[0].board}
             </p>
           </div>
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#3F6B4E]" />
         </div>
       )}
 
+      {/* Dual Top Summary Pills (Behance Energy Saving style) */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-[24px] bg-[#2E3D58] p-4 text-white shadow-sm">
+          <p className="text-[11px] font-medium text-white/75">Attendance Rate</p>
+          <p className="tabular-nums mt-1.5 text-3xl font-light tracking-tight">
+            {summary.total > 0 ? `${summary.rate}%` : '—'}
+          </p>
+          <p className="mt-1 truncate text-[11px] text-white/75">{rangeLabel}</p>
+        </div>
+        <div className="rounded-[24px] border border-sand-200 bg-sand-100 p-4 text-sand-800 shadow-sm">
+          <p className="text-[11px] font-medium text-sand-800/80">Days Present</p>
+          <p className="tabular-nums mt-1.5 text-3xl font-light tracking-tight text-[#1F242D]">
+            {summary.present}<span className="text-lg font-normal text-sand-800">/{summary.total}</span>
+          </p>
+          <p className="mt-1 text-[11px] font-medium text-sand-800">
+            {summary.late} late · {summary.absent} absent
+          </p>
+        </div>
+      </div>
+
       {/* Date range filter card */}
-      <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+      <section className="space-y-3 rounded-[24px] border border-slate-200/70 bg-white p-4 shadow-sm">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-stone-600">
-            Date Range
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#5A6475]">
+            Filter Date Range
           </h2>
           {preset === 'custom' && (
             <button
               type="button"
               onClick={() => applyPreset('all')}
-              className="min-h-[44px] px-2 text-xs font-semibold text-brand-700 active:text-brand-800"
+              className="min-h-[44px] px-2 text-xs font-semibold text-[#2E3D58]"
             >
               Reset
             </button>
@@ -160,10 +188,10 @@ export default function ParentAttendance() {
               key={p.id}
               type="button"
               onClick={() => applyPreset(p.id)}
-              className={`min-h-[44px] rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+              className={`min-h-[44px] rounded-full px-3 py-2 text-xs font-semibold transition-colors ${
                 preset === p.id
-                  ? 'bg-brand-600 text-white'
-                  : 'bg-stone-100 text-stone-700 active:bg-stone-200'
+                  ? 'bg-[#2E3D58] text-white'
+                  : 'bg-[#F1F2F5] text-[#475060] active:bg-slate-200'
               }`}
             >
               {p.label}
@@ -174,7 +202,7 @@ export default function ParentAttendance() {
         {/* Custom From / To date pickers */}
         <div className="grid grid-cols-2 gap-2.5">
           <div>
-            <label htmlFor="att-from" className="mb-1 block text-xs font-medium text-stone-600">
+            <label htmlFor="att-from" className="mb-1 block text-xs font-medium text-[#5A6475]">
               From
             </label>
             <input
@@ -186,7 +214,7 @@ export default function ParentAttendance() {
             />
           </div>
           <div>
-            <label htmlFor="att-to" className="mb-1 block text-xs font-medium text-stone-600">
+            <label htmlFor="att-to" className="mb-1 block text-xs font-medium text-[#5A6475]">
               To
             </label>
             <input
@@ -200,65 +228,82 @@ export default function ParentAttendance() {
         </div>
 
         {invalidRange && (
-          <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+          <p className="rounded-2xl bg-[#FCECEB] px-3 py-2 text-xs font-semibold text-[#962D28]">
             Start date must be on or before end date.
           </p>
         )}
       </section>
 
-      {/* Overall attendance summary */}
-      <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-stone-600">
-              Overall Attendance
-            </p>
-            <p className="mt-0.5 text-xs text-stone-600">{rangeLabel}</p>
-          </div>
-          <div className="text-right">
-            <p className="text-3xl font-bold leading-none text-stone-900">
-              {summary.total > 0 ? `${summary.rate}%` : '—'}
-            </p>
-            <p className="mt-1 text-xs font-medium text-stone-600">
-              {summary.present} of {summary.total} {summary.total === 1 ? 'day' : 'days'} present
-            </p>
-          </div>
+      {/* Overall Attendance Breakdown + Capsule Bar Chart */}
+      <section className="space-y-4 rounded-[24px] border border-slate-200/70 bg-white p-4 shadow-sm">
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#5A6475]">
+            Distribution
+          </h3>
+          <span className="text-xs font-medium text-[#5A6475]">
+            {summary.total} {summary.total === 1 ? 'record' : 'records'}
+          </span>
         </div>
 
-        {/* Segmented distribution bar */}
-        <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-stone-100">
+        {/* Capsule bar strip (up to last 10 sessions in range) */}
+        {chartBars.length > 0 && (
+          <div className="flex items-end justify-between gap-2 rounded-2xl bg-[#F7F8FA] px-3 py-3">
+            {chartBars.map((bar) => {
+              const heightCls =
+                bar.status === 'present'
+                  ? 'h-12 bg-[#2E3D58]'
+                  : bar.status === 'late'
+                    ? 'h-8 bg-[#D6B489]'
+                    : 'h-4 bg-[#C85A53]';
+              const dayNum = bar.date.slice(8, 10);
+              return (
+                <div key={bar.id} className="flex flex-1 flex-col items-center gap-1.5">
+                  <div className="flex h-12 w-full max-w-[18px] items-end justify-center rounded-full bg-slate-200/60 p-0.5">
+                    <div className={`w-full rounded-full transition-all ${heightCls}`} />
+                  </div>
+                  <span className="tabular-nums text-[10px] font-semibold text-[#5A6475]">
+                    {dayNum}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Segmented horizontal bar */}
+        <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#F1F2F5]">
           {summary.total > 0 && (
             <>
               {presentPct > 0 && (
-                <div className="bg-emerald-500 transition-all" style={{ width: `${presentPct}%` }} />
+                <div className="bg-[#3F6B4E] transition-all" style={{ width: `${presentPct}%` }} />
               )}
               {latePct > 0 && (
-                <div className="bg-amber-500 transition-all" style={{ width: `${latePct}%` }} />
+                <div className="bg-[#D6B489] transition-all" style={{ width: `${latePct}%` }} />
               )}
               {absentPct > 0 && (
-                <div className="bg-rose-500 transition-all" style={{ width: `${absentPct}%` }} />
+                <div className="bg-[#C85A53] transition-all" style={{ width: `${absentPct}%` }} />
               )}
             </>
           )}
         </div>
 
-        {/* Counts grid */}
+        {/* 4-stat breakdown */}
         <div className="grid grid-cols-4 gap-2 text-center">
-          <div className="rounded-xl bg-stone-50 px-2 py-2.5">
-            <p className="text-lg font-bold text-stone-900">{summary.total}</p>
-            <p className="text-[11px] font-semibold text-stone-600">Total</p>
+          <div className="rounded-2xl bg-[#F7F8FA] px-2 py-2.5">
+            <p className="tabular-nums text-lg font-semibold text-[#1F242D]">{summary.total}</p>
+            <p className="text-[11px] font-medium text-[#5A6475]">Total</p>
           </div>
-          <div className="rounded-xl bg-emerald-50 px-2 py-2.5">
-            <p className="text-lg font-bold text-emerald-800">{summary.present}</p>
-            <p className="text-[11px] font-semibold text-emerald-800">Present</p>
+          <div className="rounded-2xl bg-[#E7F3EC] px-2 py-2.5">
+            <p className="tabular-nums text-lg font-semibold text-[#235337]">{summary.present}</p>
+            <p className="text-[11px] font-medium text-[#235337]">Present</p>
           </div>
-          <div className="rounded-xl bg-amber-50 px-2 py-2.5">
-            <p className="text-lg font-bold text-amber-800">{summary.late}</p>
-            <p className="text-[11px] font-semibold text-amber-800">Late</p>
+          <div className="rounded-2xl bg-[#F9EFE0] px-2 py-2.5">
+            <p className="tabular-nums text-lg font-semibold text-[#784E14]">{summary.late}</p>
+            <p className="text-[11px] font-medium text-[#784E14]">Late</p>
           </div>
-          <div className="rounded-xl bg-rose-50 px-2 py-2.5">
-            <p className="text-lg font-bold text-rose-800">{summary.absent}</p>
-            <p className="text-[11px] font-semibold text-rose-800">Absent</p>
+          <div className="rounded-2xl bg-[#FCECEB] px-2 py-2.5">
+            <p className="tabular-nums text-lg font-semibold text-[#962D28]">{summary.absent}</p>
+            <p className="text-[11px] font-medium text-[#962D28]">Absent</p>
           </div>
         </div>
       </section>
@@ -271,10 +316,10 @@ export default function ParentAttendance() {
               key={f.id}
               type="button"
               onClick={() => setStatusFilter(f.id)}
-              className={`min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+              className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
                 statusFilter === f.id
-                  ? 'bg-brand-600 text-white'
-                  : 'bg-stone-200/70 text-stone-700 active:bg-stone-200'
+                  ? 'bg-[#2E3D58] text-white'
+                  : 'border border-slate-200/80 bg-white text-[#475060] active:bg-slate-50'
               }`}
             >
               {f.label}
@@ -286,7 +331,7 @@ export default function ParentAttendance() {
       {/* Attendance history list */}
       {visibleRecords.length === 0 ? (
         <EmptyState
-          icon={<CalendarCheck size={44} />}
+          icon={<CalendarCheck size={30} />}
           title="No attendance records"
           description={
             rangeFiltered.length === 0
@@ -301,7 +346,7 @@ export default function ParentAttendance() {
                   applyPreset('all');
                   setStatusFilter('all');
                 }}
-                className="mt-1 min-h-[44px] rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white active:bg-brand-700"
+                className="mt-1 min-h-[44px] rounded-full bg-[#2E3D58] px-5 py-2.5 text-sm font-semibold text-white active:bg-[#243046]"
               >
                 Show All Dates
               </button>
@@ -309,29 +354,29 @@ export default function ParentAttendance() {
           }
         />
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {visibleRecords.map((a) => {
             const child = students.find((s) => s.id === a.studentId);
             let dateLabel = a.date;
             try {
               dateLabel = format(parseISO(a.date), 'EEE, dd MMM yyyy');
             } catch {
-              // fallback to raw date string
+              // fallback
             }
             return (
               <div
                 key={a.id}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-3.5 shadow-sm"
+                className="flex items-center justify-between gap-3 rounded-[20px] border border-slate-200/70 bg-white p-4 shadow-sm"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-stone-900">{dateLabel}</p>
+                  <p className="text-sm font-semibold text-[#1F242D]">{dateLabel}</p>
                   {students.length > 1 && child && (
-                    <p className="text-xs font-medium text-stone-600">{child.name}</p>
+                    <p className="text-xs font-medium text-[#5A6475]">{child.name}</p>
                   )}
-                  {a.note && <p className="mt-0.5 text-xs text-stone-600">{a.note}</p>}
+                  {a.note && <p className="mt-0.5 text-xs text-[#5A6475]">{a.note}</p>}
                 </div>
                 <span
-                  className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold capitalize ${statusColor(a.status)}`}
+                  className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold capitalize ${statusColor(a.status)}`}
                 >
                   {a.status}
                 </span>

@@ -12,10 +12,14 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  background-color: #f7f8fa;
 }
 
 body {
   overscroll-behavior-y: none;
+  background-color: #f7f8fa;
+  color: #1f242d;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   padding:
     0
     env(safe-area-inset-right)
@@ -23,25 +27,29 @@ body {
     env(safe-area-inset-left);
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 /* Smooth select styling on iOS / Android */
 select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2357534e' d='M6 8.825a.5.5 0 0 1-.354-.146l-3.5-3.5a.5.5 0 0 1 .708-.708L6 7.618l3.146-3.147a.5.5 0 0 1 .708.708l-3.5 3.5A.5.5 0 0 1 6 8.825Z'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23475060' d='M6 8.825a.5.5 0 0 1-.354-.146l-3.5-3.5a.5.5 0 0 1 .708-.708L6 7.618l3.146-3.147a.5.5 0 0 1 .708.708l-3.5 3.5A.5.5 0 0 1 6 8.825Z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 0.75rem center;
+  background-position: right 0.85rem center;
   background-size: 1rem;
   padding-right: 2.5rem;
 }
 
-/* Hide scrollbar but keep functionality */
+/* Subtle scrollbar */
 .overflow-y-auto {
   scrollbar-width: thin;
-  scrollbar-color: #d6d3d1 transparent;
+  scrollbar-color: #cbd5e1 transparent;
 }
 
 /* Focus ring for keyboard users only */
 :focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid #2e3d58;
   outline-offset: 2px;
 }
 :focus:not(:focus-visible) {

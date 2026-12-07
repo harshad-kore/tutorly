@@ -148,24 +148,25 @@ export default function Login() {
   };
 
   const inputCls =
-    'min-h-[44px] w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-900 placeholder:text-stone-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100';
+    'min-h-[46px] w-full rounded-2xl border border-slate-200/90 bg-[#F7F8FA] px-4 py-3 text-sm text-[#1F242D] placeholder:text-[#5A6475] focus:border-[#2E3D58] focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-100';
 
   return (
     <div
-      className="flex min-h-[100dvh] items-center justify-center bg-stone-50 px-5 py-8"
+      className="flex min-h-[100dvh] items-center justify-center bg-[#F7F8FA] px-5 py-8"
       style={{
         paddingTop: 'calc(2rem + env(safe-area-inset-top))',
         paddingBottom: 'calc(2rem + env(safe-area-inset-bottom))',
       }}
     >
       <div className="w-full max-w-sm space-y-5">
-        {/* brand */}
+        {/* brand (Behance folded-corner app icon motif) */}
         <div className="text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-md shadow-brand-600/20">
-            <GraduationCap size={32} />
+          <div className="relative mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-[20px] bg-[#2E3D58] text-white shadow-[0_12px_28px_rgba(46,61,88,0.22)]">
+            <GraduationCap size={30} />
+            <span className="absolute right-0 top-0 h-5 w-5 rounded-bl-xl bg-[#D6B489]" />
           </div>
-          <h1 className="mt-4 text-2xl font-bold text-stone-900">Tutorly</h1>
-          <p className="mt-1 text-sm text-stone-600">
+          <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#1F242D]">Tutorly</h1>
+          <p className="mt-1 text-sm text-[#5A6475]">
             {tab === 'login'
               ? 'Sign in to your account'
               : regStep === 'details'
@@ -175,12 +176,12 @@ export default function Login() {
         </div>
 
         {/* mode switcher */}
-        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-stone-200 bg-stone-100 p-1.5">
+        <div className="grid grid-cols-2 gap-1.5 rounded-full border border-slate-200/80 bg-white p-1.5 shadow-sm">
           <button
             type="button"
             onClick={() => switchTab('login')}
-            className={`min-h-[44px] rounded-xl text-sm font-semibold transition-colors ${
-              tab === 'login' ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-600'
+            className={`min-h-[44px] rounded-full text-sm font-semibold transition-colors ${
+              tab === 'login' ? 'bg-[#2E3D58] text-white shadow-sm' : 'text-[#5A6475]'
             }`}
           >
             Sign In
@@ -188,8 +189,8 @@ export default function Login() {
           <button
             type="button"
             onClick={() => switchTab('register')}
-            className={`min-h-[44px] rounded-xl text-sm font-semibold transition-colors ${
-              tab === 'register' ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-600'
+            className={`min-h-[44px] rounded-full text-sm font-semibold transition-colors ${
+              tab === 'register' ? 'bg-[#2E3D58] text-white shadow-sm' : 'text-[#5A6475]'
             }`}
           >
             Register
@@ -198,7 +199,7 @@ export default function Login() {
 
         {/* ── SIGN IN ── */}
         {tab === 'login' && (
-          <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+          <div className="space-y-4 rounded-[26px] border border-slate-200/70 bg-white p-5 shadow-sm">
             <input
               className={inputCls}
               type="email"
@@ -221,14 +222,14 @@ export default function Login() {
                 type="button"
                 onClick={() => setShowLoginPwd(!showLoginPwd)}
                 aria-label={showLoginPwd ? 'Hide password' : 'Show password'}
-                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-stone-500 active:bg-stone-100"
+                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[#5A6475] active:bg-slate-100"
               >
                 {showLoginPwd ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
 
             {error && (
-              <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+              <p className="rounded-2xl bg-[#FCECEB] px-3.5 py-2.5 text-xs font-medium text-[#962D28]">
                 {error}
               </p>
             )}
@@ -237,7 +238,7 @@ export default function Login() {
               type="button"
               onClick={handleLogin}
               disabled={busy}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3.5 text-sm font-semibold text-white disabled:opacity-50 active:bg-brand-700"
+              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#2E3D58] py-3.5 text-sm font-semibold text-white disabled:opacity-50 active:bg-[#243046]"
             >
               <LogIn size={18} />
               {busy ? 'Signing in…' : 'Sign In'}
@@ -247,19 +248,19 @@ export default function Login() {
 
         {/* ── STUDENT / PARENT REGISTRATION (STEP 1: DETAILS) ── */}
         {tab === 'register' && regStep === 'details' && (
-          <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+          <div className="space-y-4 rounded-[26px] border border-slate-200/70 bg-white p-5 shadow-sm">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5A6475]">
                 Register As
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setRegRole('student')}
-                  className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors ${
+                  className={`flex min-h-[44px] items-center justify-center gap-2 rounded-full border text-sm font-semibold transition-colors ${
                     regRole === 'student'
-                      ? 'border-brand-600 bg-brand-50 text-brand-700'
-                      : 'border-stone-200 bg-stone-50 text-stone-700'
+                      ? 'border-[#2E3D58] bg-[#2E3D58] text-white'
+                      : 'border-slate-200 bg-[#F7F8FA] text-[#475060]'
                   }`}
                 >
                   <GraduationCap size={17} /> Student
@@ -267,10 +268,10 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() => setRegRole('parent')}
-                  className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors ${
+                  className={`flex min-h-[44px] items-center justify-center gap-2 rounded-full border text-sm font-semibold transition-colors ${
                     regRole === 'parent'
-                      ? 'border-brand-600 bg-brand-50 text-brand-700'
-                      : 'border-stone-200 bg-stone-50 text-stone-700'
+                      ? 'border-[#2E3D58] bg-[#2E3D58] text-white'
+                      : 'border-slate-200 bg-[#F7F8FA] text-[#475060]'
                   }`}
                 >
                   <User size={17} /> Parent
@@ -306,7 +307,7 @@ export default function Login() {
                 type="button"
                 onClick={() => setShowRegPwd(!showRegPwd)}
                 aria-label={showRegPwd ? 'Hide password' : 'Show password'}
-                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-stone-500 active:bg-stone-100"
+                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[#5A6475] active:bg-slate-100"
               >
                 {showRegPwd ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
@@ -345,7 +346,7 @@ export default function Login() {
             )}
 
             {error && (
-              <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+              <p className="rounded-2xl bg-[#FCECEB] px-3.5 py-2.5 text-xs font-medium text-[#962D28]">
                 {error}
               </p>
             )}
@@ -354,13 +355,13 @@ export default function Login() {
               type="button"
               onClick={handleSendOtp}
               disabled={busy}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3.5 text-sm font-semibold text-white disabled:opacity-50 active:bg-brand-700"
+              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#2E3D58] py-3.5 text-sm font-semibold text-white disabled:opacity-50 active:bg-[#243046]"
             >
               <MailCheck size={18} />
               {busy ? 'Sending OTP…' : 'Send Email OTP'}
             </button>
 
-            <p className="text-center text-xs text-stone-600">
+            <p className="text-center text-xs text-[#5A6475]">
               After OTP verification, the tutor/admin will review and approve your account.
             </p>
           </div>
@@ -368,31 +369,31 @@ export default function Login() {
 
         {/* ── STUDENT / PARENT REGISTRATION (STEP 2: OTP VERIFICATION) ── */}
         {tab === 'register' && regStep === 'otp' && (
-          <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+          <div className="space-y-4 rounded-[26px] border border-slate-200/70 bg-white p-5 shadow-sm">
             <button
               type="button"
               onClick={() => { setRegStep('details'); setError(''); }}
-              className="inline-flex min-h-[44px] items-center gap-1 pr-2 text-sm font-semibold text-brand-700"
+              className="inline-flex min-h-[44px] items-center gap-1 pr-2 text-sm font-semibold text-[#2E3D58]"
             >
               <ArrowLeft size={17} /> Edit details
             </button>
 
-            <div className="rounded-xl border border-brand-200 bg-brand-50 p-3.5 text-xs text-brand-900">
+            <div className="rounded-2xl border border-brand-200 bg-brand-50 p-3.5 text-xs text-[#1F242D]">
               <p className="font-semibold">OTP sent to {regEmail.trim().toLowerCase()}</p>
-              <p className="mt-0.5 text-brand-800">Enter the 6-digit verification code below (valid for 10 minutes).</p>
+              <p className="mt-0.5 text-[#475060]">Enter the 6-digit verification code below (valid for 10 minutes).</p>
             </div>
 
             {!isFirebaseConfigured && previewOtp && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+              <div className="rounded-2xl border border-sand-200 bg-sand-100 p-3.5 text-xs text-sand-800">
                 <p className="font-semibold">Local Preview Email OTP</p>
                 <p className="mt-1">
-                  Code: <span className="rounded bg-white px-2 py-0.5 font-mono text-sm font-bold tracking-widest text-stone-900">{previewOtp}</span>
+                  Code: <span className="rounded-lg bg-white px-2.5 py-0.5 font-mono text-sm font-bold tracking-widest text-[#1F242D]">{previewOtp}</span>
                 </p>
               </div>
             )}
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5A6475]">
                 6-Digit OTP *
               </label>
               <input
@@ -407,7 +408,7 @@ export default function Login() {
             </div>
 
             {error && (
-              <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+              <p className="rounded-2xl bg-[#FCECEB] px-3.5 py-2.5 text-xs font-medium text-[#962D28]">
                 {error}
               </p>
             )}
@@ -416,7 +417,7 @@ export default function Login() {
               type="button"
               onClick={handleVerifyAndRegister}
               disabled={busy || otpCode.length !== 6}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3.5 text-sm font-semibold text-white disabled:opacity-45 active:bg-brand-700"
+              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#2E3D58] py-3.5 text-sm font-semibold text-white disabled:opacity-45 active:bg-[#243046]"
             >
               <UserPlus size={18} />
               {busy ? 'Verifying…' : 'Verify OTP & Register'}
@@ -426,7 +427,7 @@ export default function Login() {
               type="button"
               onClick={handleSendOtp}
               disabled={busy || cooldown > 0}
-              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-stone-100 text-xs font-semibold text-stone-700 disabled:opacity-50 active:bg-stone-200"
+              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#F1F2F5] text-xs font-semibold text-[#2E3D58] disabled:opacity-50 active:bg-slate-200"
             >
               <RefreshCw size={14} />
               {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}

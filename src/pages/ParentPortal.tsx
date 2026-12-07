@@ -23,7 +23,6 @@ export default function ParentPortal() {
   const [type, setType] = useState<FeedbackType>('feedback');
   const [message, setMessage] = useState('');
 
-  /* auto-fill parent name & single linked child */
   useEffect(() => {
     if (!isAdmin && user?.displayName) setParentName(user.displayName);
   }, [isAdmin, user]);
@@ -37,6 +36,12 @@ export default function ParentPortal() {
   const list = feedback
     .filter((f) => filterStatus === 'all' || f.status === filterStatus)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  const counts = {
+    all: feedback.length,
+    open: feedback.filter((f) => f.status === 'open').length,
+    resolved: feedback.filter((f) => f.status === 'resolved').length,
+  };
 
   const resolvedParentName = (isAdmin ? parentName : user?.displayName || parentName || 'Parent').trim();
 
@@ -63,39 +68,59 @@ export default function ParentPortal() {
   };
 
   const inputCls =
-    'min-h-[44px] w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-900 placeholder:text-stone-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100';
+    'min-h-[46px] w-full rounded-2xl border border-slate-200/90 bg-white px-4 py-3 text-sm text-[#1F242D] placeholder:text-[#5A6475] focus:border-[#2E3D58] focus:outline-none focus:ring-2 focus:ring-brand-100';
 
   return (
     <div className="space-y-4">
-      {/* filter tabs */}
-      <div className="flex gap-2">
+      {/* Behance Filter Pills with Count Badges */}
+      <div className="flex flex-wrap gap-2">
         {(['all', 'open', 'resolved'] as const).map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => setFilterStatus(s)}
-            className={`min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold capitalize transition-colors ${
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold capitalize transition-colors ${
               filterStatus === s
-                ? 'bg-brand-600 text-white'
-                : 'bg-stone-200/70 text-stone-700 active:bg-stone-200'
+                ? 'bg-[#2E3D58] text-white'
+                : 'border border-slate-200/80 bg-white text-[#475060] active:bg-slate-50'
             }`}
           >
-            {s}
+            <span>{s}</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+                filterStatus === s ? 'bg-white/20 text-white' : 'bg-[#F1F2F5] text-[#2E3D58]'
+              }`}
+            >
+              {counts[s]}
+            </span>
           </button>
         ))}
       </div>
 
+      {/* Warm Sand Quick-Add Bar */}
+      <button
+        type="button"
+        onClick={() => setShowAdd(true)}
+        aria-label="Add feedback"
+        className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-2xl border border-sand-200 bg-sand-100 px-4 py-2.5 text-sm font-semibold text-sand-800 transition-colors active:bg-sand-200/70"
+      >
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sand-400 text-[#1F242D]">
+          <Plus size={18} />
+        </span>
+        <span>Add Feedback or Concern</span>
+      </button>
+
       {/* list */}
       {list.length === 0 ? (
         <EmptyState
-          icon={<MessageSquare size={48} />}
+          icon={<MessageSquare size={32} />}
           title="No feedback yet"
           description={isAdmin ? 'Parents can share concerns and feedback here' : 'Share concerns or feedback with your tutor'}
           action={
             <button
               type="button"
               onClick={() => setShowAdd(true)}
-              className="mt-2 min-h-[44px] rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white active:bg-brand-700"
+              className="mt-2 min-h-[44px] rounded-full bg-[#2E3D58] px-6 py-3 text-sm font-semibold text-white active:bg-[#243046]"
             >
               Add Feedback
             </button>
@@ -106,24 +131,24 @@ export default function ParentPortal() {
           {list.map((f) => {
             const student = students.find((s) => s.id === f.studentId);
             return (
-              <div key={f.id} className="space-y-2.5 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+              <div key={f.id} className="space-y-3 rounded-[22px] border border-slate-200/70 bg-white p-4 shadow-sm">
                 <div className="flex items-start gap-2">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={`rounded-md px-2 py-0.5 text-xs font-semibold capitalize ${statusColor(f.type)}`}>{f.type}</span>
-                      <span className={`rounded-md px-2 py-0.5 text-xs font-semibold capitalize ${statusColor(f.status)}`}>{f.status}</span>
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${statusColor(f.type)}`}>{f.type}</span>
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${statusColor(f.status)}`}>{f.status}</span>
                     </div>
-                    <p className="mt-1.5 text-sm font-semibold text-stone-900">{f.parentName}</p>
-                    <p className="text-xs text-stone-600">
+                    <p className="mt-2 text-sm font-semibold text-[#1F242D]">{f.parentName}</p>
+                    <p className="text-xs text-[#5A6475]">
                       {student ? `${student.name} (Grade ${student.grade})` : 'Unknown'} · {new Date(f.createdAt).toLocaleDateString()}
                     </p>
                   </div>
                 </div>
-                <p className="text-sm leading-relaxed text-stone-800">{f.message}</p>
+                <p className="text-sm leading-relaxed text-[#1F242D]">{f.message}</p>
                 {f.response && (
-                  <div className="rounded-xl bg-brand-50 p-3">
-                    <p className="text-xs font-semibold text-brand-800">Tutor Response</p>
-                    <p className="mt-0.5 text-sm text-brand-900">{f.response}</p>
+                  <div className="rounded-2xl bg-[#F3F5F9] p-3.5">
+                    <p className="text-xs font-semibold text-[#2E3D58]">Tutor Response</p>
+                    <p className="mt-0.5 text-sm text-[#1F242D]">{f.response}</p>
                   </div>
                 )}
                 {/* reply inline – admin only */}
@@ -139,18 +164,18 @@ export default function ParentPortal() {
                     <button
                       type="button"
                       onClick={() => handleReply(f.id)}
-                      className="min-h-[44px] shrink-0 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white active:bg-brand-700"
+                      className="min-h-[46px] shrink-0 rounded-2xl bg-[#2E3D58] px-4 py-2 text-sm font-semibold text-white active:bg-[#243046]"
                     >
                       Send
                     </button>
                   </div>
                 )}
                 {isAdmin && (
-                  <div className="flex gap-2 pt-1">
+                  <div className="flex gap-2 pt-0.5">
                     <button
                       type="button"
                       onClick={() => { setReplyId(f.id); setReplyText(f.response); }}
-                      className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-stone-100 px-4 py-2 text-xs font-semibold text-stone-700 active:bg-stone-200"
+                      className="flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#F1F2F5] px-4 py-2 text-xs font-semibold text-[#2E3D58] active:bg-slate-200"
                     >
                       <Reply size={14} /> Reply
                     </button>
@@ -158,7 +183,7 @@ export default function ParentPortal() {
                       <button
                         type="button"
                         onClick={() => resolveFeedback(f.id)}
-                        className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-100 px-4 py-2 text-xs font-semibold text-emerald-800 active:bg-emerald-200"
+                        className="flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#E7F3EC] px-4 py-2 text-xs font-semibold text-[#235337] active:bg-emerald-100"
                       >
                         <CheckCircle size={14} /> Resolve
                       </button>
@@ -170,17 +195,6 @@ export default function ParentPortal() {
           })}
         </div>
       )}
-
-      {/* FAB */}
-      <button
-        type="button"
-        onClick={() => setShowAdd(true)}
-        aria-label="Add feedback"
-        className="fixed bottom-20 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg shadow-brand-600/30 active:bg-brand-700"
-        style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
-      >
-        <Plus size={26} />
-      </button>
 
       {/* add modal */}
       <Modal open={showAdd} onClose={() => setShowAdd(false)} title="New Feedback">
@@ -198,8 +212,8 @@ export default function ParentPortal() {
                 key={t}
                 type="button"
                 onClick={() => setType(t)}
-                className={`min-h-[44px] rounded-xl py-2 text-xs font-semibold capitalize transition-colors ${
-                  type === t ? statusColor(t) + ' ring-1 ring-inset ring-current/25' : 'bg-stone-100 text-stone-700'
+                className={`min-h-[44px] rounded-full py-2 text-xs font-semibold capitalize transition-colors ${
+                  type === t ? statusColor(t) + ' ring-1 ring-inset ring-current/25' : 'bg-[#F1F2F5] text-[#475060]'
                 }`}
               >
                 {t}
@@ -211,7 +225,7 @@ export default function ParentPortal() {
             type="button"
             onClick={handleAdd}
             disabled={!(studentId || students.length === 1) || !resolvedParentName || !message.trim()}
-            className="min-h-[48px] w-full rounded-xl bg-brand-600 py-3 text-sm font-semibold text-white disabled:opacity-40 active:bg-brand-700"
+            className="min-h-[48px] w-full rounded-full bg-[#2E3D58] py-3 text-sm font-semibold text-white disabled:opacity-40 active:bg-[#243046]"
           >
             Submit
           </button>

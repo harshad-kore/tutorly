@@ -12,7 +12,7 @@ export default function ProtectedRoute({ children, roles }: Props) {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-stone-50">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-[#F7F8FA]">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
       </div>
     );

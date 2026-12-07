@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { BOARDS, GRADES, COMMON_SUBJECTS } from '../utils/helpers';
-import { ChevronLeft, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
 import type { Board } from '../types';
 
 const empty = {
@@ -80,22 +80,13 @@ export default function StudentForm() {
   };
 
   const inputCls =
-    'min-h-[44px] w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-900 placeholder:text-stone-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100';
+    'min-h-[46px] w-full rounded-2xl border border-slate-200/90 bg-white px-4 py-3 text-sm text-[#1F242D] placeholder:text-[#5A6475] focus:border-[#2E3D58] focus:outline-none focus:ring-2 focus:ring-brand-100';
 
   return (
     <div className="space-y-5">
-      {/* back */}
-      <button
-        type="button"
-        onClick={() => nav('/students')}
-        className="inline-flex min-h-[44px] items-center gap-1 pr-3 text-sm font-semibold text-brand-700 active:text-brand-800"
-      >
-        <ChevronLeft size={18} /> Back
-      </button>
-
       {/* name */}
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5A6475]">
           Student Name *
         </label>
         <input
@@ -109,7 +100,7 @@ export default function StudentForm() {
       {/* grade & board */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5A6475]">
             Grade *
           </label>
           <select
@@ -123,7 +114,7 @@ export default function StudentForm() {
           </select>
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5A6475]">
             Board *
           </label>
           <select
@@ -140,7 +131,7 @@ export default function StudentForm() {
 
       {/* subjects */}
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5A6475]">
           Subjects
         </label>
         <div className="flex flex-wrap gap-2">
@@ -149,10 +140,10 @@ export default function StudentForm() {
               key={sub}
               type="button"
               onClick={() => toggleSubject(sub)}
-              className={`min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
+              className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
                 form.subjects.includes(sub)
-                  ? 'bg-brand-600 text-white'
-                  : 'bg-stone-100 text-stone-700 active:bg-stone-200'
+                  ? 'bg-[#2E3D58] text-white'
+                  : 'border border-slate-200/80 bg-white text-[#475060] active:bg-slate-50'
               }`}
             >
               {sub}
@@ -170,7 +161,7 @@ export default function StudentForm() {
           <button
             type="button"
             onClick={addCustomSubject}
-            className="min-h-[44px] shrink-0 rounded-xl bg-stone-200 px-4 py-3 text-sm font-semibold text-stone-800 active:bg-stone-300"
+            className="min-h-[46px] shrink-0 rounded-2xl border border-sand-200 bg-sand-100 px-5 py-3 text-sm font-semibold text-sand-800 active:bg-sand-200"
           >
             Add
           </button>
@@ -178,8 +169,8 @@ export default function StudentForm() {
       </div>
 
       {/* parent info */}
-      <div className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-stone-600">
+      <div className="space-y-3 rounded-[24px] border border-slate-200/70 bg-white p-4 shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#5A6475]">
           Parent / Guardian
         </p>
         <input
@@ -206,7 +197,7 @@ export default function StudentForm() {
 
       {/* address */}
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5A6475]">
           Address
         </label>
         <textarea
@@ -220,7 +211,7 @@ export default function StudentForm() {
 
       {/* notes */}
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5A6475]">
           Notes
         </label>
         <textarea
@@ -233,7 +224,7 @@ export default function StudentForm() {
       </div>
 
       {error && (
-        <p className="rounded-xl bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+        <p className="rounded-2xl bg-[#FCECEB] px-4 py-3 text-xs font-semibold text-[#962D28]">
           {error}
         </p>
       )}
@@ -242,7 +233,7 @@ export default function StudentForm() {
       <button
         type="button"
         onClick={handleSave}
-        className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3.5 text-sm font-semibold text-white shadow-sm active:bg-brand-700"
+        className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#2E3D58] py-3.5 text-sm font-semibold text-white shadow-sm active:bg-[#243046]"
       >
         <Save size={18} />
         {isEdit ? 'Update Student' : 'Save Student'}

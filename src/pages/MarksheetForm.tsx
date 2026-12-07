@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { COMMON_SUBJECTS, gradeFromPct, pct, today } from '../utils/helpers';
-import { ChevronLeft, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
 
 export default function MarksheetForm() {
   const nav = useNavigate();
@@ -45,21 +45,13 @@ export default function MarksheetForm() {
   };
 
   const inputCls =
-    'min-h-[44px] w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-900 placeholder:text-stone-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100';
+    'min-h-[46px] w-full rounded-2xl border border-slate-200/90 bg-white px-4 py-3 text-sm text-[#1F242D] placeholder:text-[#5A6475] focus:border-[#2E3D58] focus:outline-none focus:ring-2 focus:ring-brand-100';
 
   return (
     <div className="space-y-5">
-      <button
-        type="button"
-        onClick={() => nav('/tests')}
-        className="inline-flex min-h-[44px] items-center gap-1 pr-3 text-sm font-semibold text-brand-700 active:text-brand-800"
-      >
-        <ChevronLeft size={18} /> Back
-      </button>
-
       {/* student */}
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">Student *</label>
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5A6475]">Student *</label>
         <select className={inputCls} value={studentId} onChange={(e) => setStudentId(e.target.value)}>
           <option value="">Select student…</option>
           {students.map((s) => (
@@ -70,13 +62,13 @@ export default function MarksheetForm() {
 
       {/* test name */}
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">Test Name *</label>
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5A6475]">Test Name *</label>
         <input className={inputCls} placeholder="e.g. Mid-Term Exam" value={testName} onChange={(e) => setTestName(e.target.value)} />
       </div>
 
       {/* subject */}
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">Subject *</label>
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5A6475]">Subject *</label>
         <select className={inputCls} value={subject} onChange={(e) => setSubject(e.target.value)}>
           <option value="">Select subject…</option>
           {COMMON_SUBJECTS.map((s) => (
@@ -87,42 +79,42 @@ export default function MarksheetForm() {
 
       {/* date */}
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">Date</label>
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5A6475]">Date</label>
         <input className={inputCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </div>
 
       {/* marks */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">Total Marks</label>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5A6475]">Total Marks</label>
           <input className={inputCls} type="number" min="1" value={total} onChange={(e) => setTotal(e.target.value)} />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">Obtained *</label>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5A6475]">Obtained *</label>
           <input className={inputCls} type="number" min="0" max={total} placeholder="0" value={obtained} onChange={(e) => setObtained(e.target.value)} />
         </div>
       </div>
 
       {/* preview */}
       {validMarks && (
-        <div className="rounded-2xl border border-stone-200 bg-white p-4 text-center shadow-sm">
-          <span className="text-3xl font-bold text-brand-700">
+        <div className="rounded-[24px] bg-[#2E3D58] p-5 text-center text-white shadow-sm">
+          <span className="tabular-nums text-4xl font-light tracking-tight">
             {pct(oNum, tNum)}%
           </span>
-          <span className="ml-2 text-lg font-semibold text-stone-600">
-            ({gradeFromPct(pct(oNum, tNum))})
+          <span className="ml-2.5 rounded-full bg-sand-400 px-3 py-1 text-sm font-bold text-[#1F242D]">
+            {gradeFromPct(pct(oNum, tNum))}
           </span>
         </div>
       )}
 
       {/* remarks */}
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-600">Remarks</label>
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5A6475]">Remarks</label>
         <textarea className={inputCls + ' resize-none'} rows={2} placeholder="Optional remarks…" value={remarks} onChange={(e) => setRemarks(e.target.value)} />
       </div>
 
       {error && (
-        <p className="rounded-xl bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+        <p className="rounded-2xl bg-[#FCECEB] px-4 py-3 text-xs font-semibold text-[#962D28]">
           {error}
         </p>
       )}
@@ -131,7 +123,7 @@ export default function MarksheetForm() {
       <button
         type="button"
         onClick={handleSave}
-        className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3.5 text-sm font-semibold text-white shadow-sm active:bg-brand-700"
+        className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#2E3D58] py-3.5 text-sm font-semibold text-white shadow-sm active:bg-[#243046]"
       >
         <Save size={18} /> Save Score
       </button>

@@ -35,7 +35,6 @@ export default function StudyMaterials() {
 
   const studentProfile = isStudent ? students[0] : undefined;
 
-  /* Enforce grade/board isolation for students on client as well */
   const scoped = studentProfile
     ? materials.filter((m) => m.grade === studentProfile.grade && m.board === studentProfile.board)
     : materials;
@@ -100,50 +99,67 @@ export default function StudyMaterials() {
   };
 
   const inputCls =
-    'min-h-[44px] w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-900 placeholder:text-stone-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100';
+    'min-h-[46px] w-full rounded-2xl border border-slate-200/80 bg-white px-4 py-3 text-sm text-[#1F242D] shadow-sm placeholder:text-[#5A6475] focus:border-[#2E3D58] focus:outline-none focus:ring-2 focus:ring-brand-100';
 
   return (
     <div className="space-y-4">
-      {/* student scope badge */}
+      {/* student scope pill */}
       {studentProfile && (
-        <div className="rounded-2xl border border-brand-200 bg-brand-50 px-4 py-3 text-xs font-semibold text-brand-800">
+        <div className="rounded-2xl border border-slate-200/80 bg-[#2E3D58] px-4 py-3 text-xs font-semibold text-white">
           Showing materials for Grade {studentProfile.grade} · {studentProfile.board}
         </div>
       )}
 
       {/* filters */}
-      <div className="flex flex-col gap-2 sm:flex-row">
-        {isAdmin && (
-          <div className="flex flex-1 gap-2">
-            <select className={inputCls + ' flex-1'} value={fBoard} onChange={(e) => setFBoard(e.target.value as Board | '')}>
-              <option value="">All Boards</option>
-              {BOARDS.map((b) => <option key={b} value={b}>{b}</option>)}
+      {(isAdmin || availableSubjects.length > 1) && (
+        <div className="flex flex-col gap-2 sm:flex-row">
+          {isAdmin && (
+            <div className="flex flex-1 gap-2">
+              <select className={inputCls + ' flex-1'} value={fBoard} onChange={(e) => setFBoard(e.target.value as Board | '')}>
+                <option value="">All Boards</option>
+                {BOARDS.map((b) => <option key={b} value={b}>{b}</option>)}
+              </select>
+              <select className={inputCls + ' flex-1'} value={fGrade} onChange={(e) => setFGrade(e.target.value ? Number(e.target.value) : '')}>
+                <option value="">All Grades</option>
+                {GRADES.map((g) => <option key={g} value={g}>Grade {g}</option>)}
+              </select>
+            </div>
+          )}
+          {availableSubjects.length > 1 && (
+            <select className={inputCls + ' sm:w-48'} value={fSubject} onChange={(e) => setFSubject(e.target.value)}>
+              <option value="">All Subjects</option>
+              {availableSubjects.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
-            <select className={inputCls + ' flex-1'} value={fGrade} onChange={(e) => setFGrade(e.target.value ? Number(e.target.value) : '')}>
-              <option value="">All Grades</option>
-              {GRADES.map((g) => <option key={g} value={g}>Grade {g}</option>)}
-            </select>
-          </div>
-        )}
-        {availableSubjects.length > 1 && (
-          <select className={inputCls + ' sm:w-48'} value={fSubject} onChange={(e) => setFSubject(e.target.value)}>
-            <option value="">All Subjects</option>
-            {availableSubjects.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        )}
-      </div>
+          )}
+        </div>
+      )}
+
+      {/* Behance Warm Sand Quick-Add Bar – admin only */}
+      {isAdmin && (
+        <button
+          type="button"
+          onClick={() => setShowAdd(true)}
+          aria-label="Upload material"
+          className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-2xl border border-sand-200 bg-sand-100 px-4 py-2.5 text-sm font-semibold text-sand-800 transition-colors active:bg-sand-200/70"
+        >
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sand-400 text-[#1F242D]">
+            <Plus size={18} />
+          </span>
+          <span>Upload Study Material</span>
+        </button>
+      )}
 
       {/* list */}
       {filtered.length === 0 ? (
         <EmptyState
-          icon={<BookOpen size={48} />}
+          icon={<BookOpen size={32} />}
           title="No materials"
           description={isAdmin ? 'Upload notes and study materials for students' : 'No study materials uploaded for your grade yet'}
           action={isAdmin ? (
             <button
               type="button"
               onClick={() => setShowAdd(true)}
-              className="mt-2 min-h-[44px] rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white active:bg-brand-700"
+              className="mt-2 min-h-[44px] rounded-full bg-[#2E3D58] px-6 py-3 text-sm font-semibold text-white active:bg-[#243046]"
             >
               Upload Material
             </button>
@@ -152,33 +168,33 @@ export default function StudyMaterials() {
       ) : (
         <div className="space-y-3">
           {filtered.map((m) => (
-            <div key={m.id} className="relative rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+            <div key={m.id} className="relative rounded-[22px] border border-slate-200/70 bg-white p-4 shadow-sm">
               {confirmId === m.id && (
-                <div className="absolute inset-0 z-10 flex items-center justify-center gap-3 rounded-2xl bg-white/95 backdrop-blur-sm">
-                  <span className="text-sm font-semibold text-stone-700">Delete material?</span>
+                <div className="absolute inset-0 z-10 flex items-center justify-center gap-3 rounded-[22px] bg-white/95 backdrop-blur-sm">
+                  <span className="text-sm font-semibold text-[#1F242D]">Delete material?</span>
                   <button
                     type="button"
                     onClick={() => { deleteMaterial(m.id); setConfirmId(null); }}
-                    className="min-h-[44px] rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white"
+                    className="min-h-[44px] rounded-full bg-[#C85A53] px-5 py-2 text-sm font-semibold text-white"
                   >
                     Yes
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmId(null)}
-                    className="min-h-[44px] rounded-lg bg-stone-200 px-4 py-2 text-sm font-semibold text-stone-800"
+                    className="min-h-[44px] rounded-full bg-[#F1F2F5] px-5 py-2 text-sm font-semibold text-[#1F242D]"
                   >
                     No
                   </button>
                 </div>
               )}
               <div className="flex items-start gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><FileText size={22} /></div>
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F1F2F5] text-[#2E3D58]"><FileText size={20} /></div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-stone-900">{m.title}</p>
-                  <p className="text-xs font-medium text-stone-600">{m.board} · Grade {m.grade} · {m.subject}</p>
-                  <p className="truncate text-xs text-stone-600">{m.fileName} · {formatFileSize(m.fileSize)}</p>
-                  {m.description && <p className="mt-1 text-xs text-stone-600">{m.description}</p>}
+                  <p className="truncate text-sm font-semibold text-[#1F242D]">{m.title}</p>
+                  <p className="text-xs font-medium text-[#5A6475]">{m.board} · Grade {m.grade} · {m.subject}</p>
+                  <p className="truncate text-xs text-[#5A6475]">{m.fileName} · {formatFileSize(m.fileSize)}</p>
+                  {m.description && <p className="mt-1 text-xs text-[#5A6475]">{m.description}</p>}
                 </div>
                 <div className="flex shrink-0 gap-1">
                   <a
@@ -187,18 +203,18 @@ export default function StudyMaterials() {
                     rel="noopener noreferrer"
                     download={m.fileName}
                     aria-label={`Download ${m.title}`}
-                    className="flex h-11 w-11 items-center justify-center rounded-xl text-stone-600 active:bg-brand-50 active:text-brand-700"
+                    className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F7F8FA] text-[#2E3D58] active:bg-slate-200"
                   >
-                    <Download size={18} />
+                    <Download size={17} />
                   </a>
                   {isAdmin && (
                     <button
                       type="button"
                       onClick={() => setConfirmId(m.id)}
                       aria-label={`Delete ${m.title}`}
-                      className="flex h-11 w-11 items-center justify-center rounded-xl text-stone-600 active:bg-rose-50 active:text-rose-600"
+                      className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F7F8FA] text-[#5A6475] active:bg-[#FCECEB] active:text-[#962D28]"
                     >
-                      <Trash2 size={18} />
+                      <Trash2 size={17} />
                     </button>
                   )}
                 </div>
@@ -206,19 +222,6 @@ export default function StudyMaterials() {
             </div>
           ))}
         </div>
-      )}
-
-      {/* FAB – admin only */}
-      {isAdmin && (
-        <button
-          type="button"
-          onClick={() => setShowAdd(true)}
-          aria-label="Upload material"
-          className="fixed bottom-20 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg shadow-brand-600/30 active:bg-brand-700"
-          style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
-        >
-          <Plus size={26} />
-        </button>
       )}
 
       {/* upload modal */}
@@ -238,16 +241,16 @@ export default function StudyMaterials() {
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-stone-300 px-3 py-4 text-sm font-medium text-stone-600 active:border-brand-500 active:text-brand-700"
+            className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-sand-300 bg-sand-50 px-3 py-4 text-sm font-medium text-sand-800 active:bg-sand-100"
           >
             <Upload size={18} /> <span className="truncate">{file ? file.name : `Choose file (max ${MAX_LABEL})`}</span>
           </button>
-          {fileError && <p className="text-xs font-semibold text-rose-700">{fileError}</p>}
+          {fileError && <p className="text-xs font-semibold text-[#962D28]">{fileError}</p>}
           <button
             type="button"
             onClick={handleUpload}
             disabled={!file || !title.trim() || !subject || uploading}
-            className="min-h-[48px] w-full rounded-xl bg-brand-600 py-3 text-sm font-semibold text-white disabled:opacity-40 active:bg-brand-700"
+            className="min-h-[48px] w-full rounded-full bg-[#2E3D58] py-3 text-sm font-semibold text-white disabled:opacity-40 active:bg-[#243046]"
           >
             {uploading ? 'Uploading…' : 'Upload'}
           </button>
